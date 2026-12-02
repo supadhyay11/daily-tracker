@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antly privacy</title><meta name="theme-color" content="#f4f5fc">
+<style>
+:root{--bg:#f4f5fc;--fg:#181a2e;--fg2:#444a6e;--ac:#3a43ad;--line:#dfe2f3}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1020;--fg:#e7e8f8;--fg2:#b4b8dc;--ac:#aab2f5;--line:#2b2f55}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px;margin:28px 0 6px}
+p,li{color:var(--fg2)}a{color:var(--ac)}.muted{font-size:14px}
+</style></head><body><main>
+<p><a href="./">&larr; Back to Antly</a></p>
+<h1>Privacy</h1>
+<p class="muted">Last updated December 1, 2026. Antly is a personal project, not a company product.</p>
+
+<h2>What Antly stores</h2>
+<p>Your habits, tasks, goals, mood check-ins, water, and optional food entries and targets. Nothing else is collected. There are no ads, no analytics and no tracking cookies.</p>
+
+<h2>Where it is stored</h2>
+<ul>
+<li><b>On your device:</b> everything is saved in your browser's local storage. If you never sign in, it never leaves your device.</li>
+<li><b>In the cloud, only if you sign in with Google:</b> a copy is saved to Google Firebase (Firestore) under your account so it syncs between your devices. Access rules limit each record to the account that created it. Antly receives your name and email address from Google sign-in to show who is signed in.</li>
+</ul>
+
+<h2>Other services Antly contacts</h2>
+<ul>
+<li><b>Open Food Facts</b> and the <b>USDA FoodData Central</b>: when you search for a food or scan a barcode, the search text or barcode number is sent to them. Nothing else is sent.</li>
+<li><b>Google Fonts and jsDelivr:</b> to load the typeface, icons and (for barcode scanning on some phones) the scanner library.</li>
+<li><b>Camera:</b> used only while you are scanning a barcode. Video stays on your device and is never uploaded or saved.</li>
+</ul>
+
+<h2>Your control</h2>
+<ul>
+<li><b>Export</b> a copy of your data any time from Sync &amp; settings.</li>
+<li><b>Delete all my data</b> in Sync &amp; settings removes everything from your device and, if you are signed in, your cloud copy and your sign-in record.</li>
+<li>Clearing your browser data also removes the on-device copy.</li>
+</ul>
+
+<h2>Not medical advice</h2>
+<p>Mood, nutrition and water tracking are for personal awareness only. Antly does not give medical advice. Talk to a professional about health concerns.</p>
+
+<h2>Questions</h2>
+<p>Open an issue at <a href="https://github.com/supadhyay11/daily-tracker/issues">github.com/supadhyay11/daily-tracker</a>.</p>
+</main></body></html>

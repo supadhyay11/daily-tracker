@@ -316,6 +316,9 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
 .mi .t{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer}
 .mi .t span{overflow-wrap:anywhere;font-weight:500}
 .mi .t small{font-size:12px;color:var(--fg3)}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}
+.chipb{height:44px;padding:0 16px;border-radius:999px;background:var(--wash2);color:var(--fg2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chipb[aria-pressed="true"]{background:var(--sage-c);color:#fff}
 </style>
 </head>
 <body>
@@ -428,6 +431,22 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
   <button class="btn" data-act="fe-save">Save changes</button>
   <button class="btn danger" data-act="fe-del">Delete entry</button>
 </div></div>
+<div class="sheet" id="shWelcome" role="dialog" aria-label="Welcome"><div class="in">
+  <div class="grab"></div>
+  <div><div class="eyebrow" style="color:var(--sage)">Welcome</div><h2 class="h-xl" style="font-size:26px;margin-top:4px">Let’s set up your day</h2><p class="muted" style="margin-top:6px">Antly keeps your habits, tasks, goals and health in one place. Pick a few habits to start with. You can change everything later.</p></div>
+  <div id="welChips" class="chips2"></div>
+  <button class="btn" data-act="wel-go">Get started</button>
+  <button class="link" style="align-self:center" data-act="wel-skip">Skip, I’ll start from scratch</button>
+  <p class="faint" style="font-size:12.5px;text-align:center">Your data stays on this device until you sign in with Google from the cloud icon at the top.</p>
+</div></div>
+
+<div class="sheet" id="shDelete" role="dialog" aria-label="Delete all data"><div class="in">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 class="h-md">Delete all my data?</h2><button class="x" data-act="close" aria-label="Close"><span class="ms">close</span></button></div>
+  <p class="muted">This permanently removes your habits, tasks, goals, mood, water and food from this device and from the cloud if you are signed in. It cannot be undone. You can export a copy first from Sync &amp; settings.</p>
+  <button class="btn danger" data-act="delete-all">Yes, delete everything</button>
+  <button class="btn ghost" data-act="close">Cancel</button>
+</div></div>
 <div class="sheet" id="shHist" role="dialog" aria-label="History"><div class="in" id="histBody"></div></div>
 <div class="sheet" id="shSync" role="dialog" aria-label="Sync and settings"><div class="in" id="syncBody"></div></div>
 
@@ -460,7 +479,7 @@ var KEYS=['routineItems','routineChecks','goalItems','todoItems','weeklyTasks','
 var OPTIONAL=['foodLog','foodDaily','foodFoods','foodTargets','moodByDate','waterByDate','settings'];
 var ARRAYS=['routineItems','goalItems','todoItems','weeklyTasks','foodFoods'];
 var D={};
-D.routineItems=load('routineItems',[{id:'r-workout',text:'Morning workout'},{id:'r-water',text:'Drink water'},{id:'r-priorities',text:'Review priorities'}]);
+D.routineItems=load('routineItems',[]);
 D.goalItems=load('goalItems',load('importantItems',[]));
 KEYS.forEach(function(k){if(D[k]===undefined)D[k]=load(k,ARRAYS.indexOf(k)>-1?[]:{})});
 var applyingRemote=false;
@@ -1006,6 +1025,7 @@ function rSync(){
   h+='<div><div class="eyebrow" style="margin-bottom:8px">Theme</div><div class="seg theme-seg">'+['auto','light','dark'].map(function(t){return '<button data-act="theme" data-v="'+t+'" aria-pressed="'+(tp===t)+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>'}).join('')+'</div></div>';
   h+='<div style="display:flex;gap:10px"><button class="btn ghost sm" style="flex:1" data-act="export">'+ic('download','s18')+'Export data</button><button class="btn ghost sm" style="flex:1" data-act="import">'+ic('upload','s18')+'Import data</button></div>';
   h+='<button class="link" style="align-self:center" data-act="open-targets">Daily targets</button>';
+  h+='<div style="display:flex;gap:18px;justify-content:center;flex-wrap:wrap"><a class="link" href="privacy.html">Privacy</a><button class="link" style="color:var(--terra)" data-act="open-delete">Delete all my data</button></div>';
   $('#syncBody').innerHTML=h;
 }
 
@@ -1020,6 +1040,7 @@ function applyState(s){
   });
   KEYS.forEach(function(k){try{localStorage.setItem(k,JSON.stringify(D[k]))}catch(e){}});
   applyingRemote=false;migrate();render();
+  if(hasData()&&!onboardedFlag()){markOnboarded();if($('#shWelcome').classList.contains('on'))closeSheets()}
 }
 function deepOr(a,b){
   if(a&&b&&typeof a==='object'&&typeof b==='object'){var o={};new Set(Object.keys(a).concat(Object.keys(b))).forEach(function(k){o[k]=deepOr(a[k],b[k])});return o}
@@ -1062,6 +1083,11 @@ document.addEventListener('click',function(e){
     case 'tab':case 'go':show(ds.tab);break;
     case 'plan':UI.plan=v;show('plan');render();break;
     case 'close':closeSheets();break;
+    case 'wel-tog':var wi=+ds.i,wx=UI.starters.indexOf(wi);if(wx>-1)UI.starters.splice(wx,1);else UI.starters.push(wi);rWelcome();break;
+    case 'wel-go':UI.starters.sort().forEach(function(i){D.weeklyTasks.push({id:uid(),text:STARTERS[i],goal:7,days:[0,1,2,3,4,5,6]})});save('weeklyTasks');markOnboarded();closeSheets();render();toast('You\u2019re all set');break;
+    case 'wel-skip':markOnboarded();closeSheets();break;
+    case 'open-delete':closeSheets();openSheet('#shDelete');break;
+    case 'delete-all':doDeleteAll();break;
     case 'edit-food':openFoodEdit(ds.id,ds.date);break;
     case 'fe-save':saveFoodEdit();closeSheets();toast('Entry updated');break;
     case 'fe-del':var fx=UI.fe;closeSheets();if(fx)removeItem('food',fx.id,fx.date);break;
@@ -1167,15 +1193,30 @@ document.addEventListener('submit',function(e){
 document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){render()});
 
+var STARTERS=['Drink enough water','Exercise','Read for 20 minutes','Meditate','Plan tomorrow','In bed by 11'];
+function hasData(){return !!(D.weeklyTasks.length||D.todoItems.length||D.goalItems.length||D.routineItems.length||Object.keys(D.moodByDate).length||Object.keys(D.foodLog).length)}
+function onboardedFlag(){try{return localStorage.getItem('antlyOnboarded')==='1'}catch(e){return false}}
+function markOnboarded(){try{localStorage.setItem('antlyOnboarded','1')}catch(e){}D.settings=D.settings||{};if(!D.settings.onboarded){D.settings.onboarded=true;save('settings')}}
+function rWelcome(){$('#welChips').innerHTML=STARTERS.map(function(n,i){return '<button class="chipb" data-act="wel-tog" data-i="'+i+'" aria-pressed="'+(UI.starters.indexOf(i)>-1)+'">'+esc(n)+'</button>'}).join('')}
+function onboardCheck(){
+  if(D.settings&&D.settings.onboarded||onboardedFlag()){return}
+  if(hasData()){markOnboarded();return}
+  UI.starters=[0,1,2];rWelcome();openSheet('#shWelcome');
+}
+function doDeleteAll(){
+  var go=function(){KEYS.concat(['trackerDirty','antlyMigrated','antlyOnboarded']).forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+  if(window.cloudDeleteAll){toast('Deleting\u2026');window.cloudDeleteAll().then(go).catch(function(){toast('Could not delete the cloud copy. Check your connection and try again.')})}else go();
+}
 migrate();
 render();show('today');
+setTimeout(onboardCheck,1500);
 })();
 </script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Same Firebase project and document as the original Daily Tracker, so existing data and sign-in carry over.
 const firebaseConfig = {
@@ -1206,6 +1247,18 @@ window.cloudSignIn = async () => {
   }
 };
 window.cloudSignOut = () => signOut(auth);
+// Deletes the synced copy and, when possible, the sign-in record too. Always ends signed out so nothing re-uploads.
+window.cloudDeleteAll = async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  if (unsub) { unsub(); unsub = null; }
+  clearTimeout(pushTimer);
+  ref = null;
+  window.cloudSignedIn = false;
+  await deleteDoc(doc(db, 'users', user.uid, 'data', 'main'));
+  try { await deleteUser(user); } catch (e) { /* needs a recent sign-in; signing out is enough, the data is already gone */ }
+  try { await signOut(auth); } catch (e) {}
+};
 
 async function push() {
   if (!ref) return;
