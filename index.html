@@ -458,9 +458,9 @@ function load(key,fallback){try{var v=localStorage.getItem(key);return v?JSON.pa
 function pctTier(p){return p>=100?'high':p>=50?'mid':'low'}
 
 /* ---------- state (same keys as the original Daily Tracker so data and sync carry over) ---------- */
-var KEYS=['routineItems','routineChecks','goalItems','todoItems','weeklyTasks','weeklyChecks','focusByDate','weeklyNotes','foodLog','foodDaily','foodFoods','foodTargets','moodByDate','waterByDate','settings','gratitudeByDate','journalByDate'];
-var OPTIONAL=['foodLog','foodDaily','foodFoods','foodTargets','moodByDate','waterByDate','settings','gratitudeByDate','journalByDate'];
-var ARRAYS=['routineItems','goalItems','todoItems','weeklyTasks','foodFoods'];
+var KEYS=['routineItems','routineChecks','goalItems','todoItems','weeklyTasks','weeklyChecks','focusByDate','weeklyNotes','moodByDate','waterByDate','settings','gratitudeByDate','journalByDate'];
+var OPTIONAL=['moodByDate','waterByDate','settings','gratitudeByDate','journalByDate'];
+var ARRAYS=['routineItems','goalItems','todoItems','weeklyTasks'];
 var D={};
 D.routineItems=load('routineItems',[]);
 D.goalItems=load('goalItems',load('importantItems',[]));
@@ -507,7 +507,15 @@ function daysLabel(h){
 function goalsAvg(){return D.goalItems.length?Math.round(D.goalItems.reduce(function(a,g){return a+(g.progress||0)},0)/D.goalItems.length):null}
 function openTodos(){return D.todoItems.filter(function(t){return !t.done}).sort(function(a,b){return (b.priority?1:0)-(a.priority?1:0)||(a.due||'9999').localeCompare(b.due||'9999')})}
 // One-time conversion: routines and today's focus become habits and tasks. Ids are reused so devices that convert separately still merge cleanly.
-function migrate(){
+// One-time removal of the old food log from this device and, via the next sync, from the cloud copy.
+function purgeFood(){
+  D.settings=D.settings||{};
+  if(D.settings.foodPurged)return false;
+  ['foodLog','foodDaily','foodFoods','foodTargets'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
+  D.settings.foodPurged=true;save('settings');return true;
+}
+function migrate(){var a=migrate0(),b=purgeFood();return a||b}
+function migrate0(){
   D.settings=D.settings||{};
   var flag=false;try{flag=localStorage.getItem('antlyMigrated')==='1'}catch(e){}
   if(D.settings.habitsV2||flag){
@@ -912,19 +920,16 @@ function deepOr(a,b){
 }
 function mergeArr(a,b){var m=new Map();(b||[]).concat(a||[]).forEach(function(x){if(x&&!m.has(x.id))m.set(x.id,x)});return Array.from(m.values())}
 function mergeState(a,b){
-  var focus={},food={},water={},grat={},jrn={};
+  var focus={},water={},grat={},jrn={};
   new Set(Object.keys(a.gratitudeByDate||{}).concat(Object.keys(b.gratitudeByDate||{}))).forEach(function(k){grat[k]=mergeArr((a.gratitudeByDate||{})[k],(b.gratitudeByDate||{})[k])});
   new Set(Object.keys(a.journalByDate||{}).concat(Object.keys(b.journalByDate||{}))).forEach(function(k){jrn[k]=mergeArr((a.journalByDate||{})[k],(b.journalByDate||{})[k])});
   new Set(Object.keys(a.focusByDate||{}).concat(Object.keys(b.focusByDate||{}))).forEach(function(k){focus[k]=mergeArr((a.focusByDate||{})[k],(b.focusByDate||{})[k])});
-  new Set(Object.keys(a.foodLog||{}).concat(Object.keys(b.foodLog||{}))).forEach(function(k){food[k]=mergeArr((a.foodLog||{})[k],(b.foodLog||{})[k])});
   new Set(Object.keys(a.waterByDate||{}).concat(Object.keys(b.waterByDate||{}))).forEach(function(k){water[k]=Math.max(+(a.waterByDate||{})[k]||0,+(b.waterByDate||{})[k]||0)});
   return {
     routineItems:mergeArr(a.routineItems,b.routineItems),routineChecks:deepOr(a.routineChecks||{},b.routineChecks||{}),
     goalItems:mergeArr(a.goalItems,b.goalItems),todoItems:mergeArr(a.todoItems,b.todoItems),
     weeklyTasks:mergeArr(a.weeklyTasks,b.weeklyTasks),weeklyChecks:deepOr(a.weeklyChecks||{},b.weeklyChecks||{}),
     focusByDate:focus,weeklyNotes:Object.assign({},a.weeklyNotes||{},b.weeklyNotes||{}),
-    foodLog:food,foodDaily:deepOr(a.foodDaily||{},b.foodDaily||{}),foodFoods:mergeArr(a.foodFoods,b.foodFoods),
-    foodTargets:Object.assign({},a.foodTargets||{},b.foodTargets||{}),
     moodByDate:Object.assign({},a.moodByDate||{},b.moodByDate||{}),waterByDate:water,
     settings:Object.assign({},a.settings||{},b.settings||{}),gratitudeByDate:grat,journalByDate:jrn
   };
