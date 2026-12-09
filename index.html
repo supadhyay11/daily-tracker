@@ -328,6 +328,8 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
 .big-row.done .txt{text-decoration:line-through;color:var(--fg3)}
 .remrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .remrow input[type=time]{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:0 8px;font:inherit}
+.hydro .h-sm{white-space:nowrap}
+.tags .time{margin-right:8px}
 </style>
 </head>
 <body>
@@ -796,7 +798,7 @@ function vHealth(){
   h+='</div></div>';
   // hydration
   var wl=waterToday(),wg=waterGoal();
-  h+='<div class="card sm hydro"><span class="plus" style="background:var(--sage-t);color:var(--sage);flex:none">'+ic('water_drop','s24 f')+'</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="h-sm">Hydration</b><span class="muted num" style="font-size:13px;white-space:nowrap">'+(wl*.25).toFixed(2).replace(/0$/,'')+' L / '+(wg*.25).toFixed(1)+' L</span></div>'+bar(wl/wg*100,'sage')+'</div><div style="display:flex;gap:6px;flex:none"><button class="iconbtn" data-act="water" data-v="-1" aria-label="Remove 250 ml">'+ic('remove','s18')+'</button><button class="pill sage" style="height:36px;padding:0 12px;font-weight:600" data-act="water" data-v="1" aria-label="Add 250 ml">+250 ml</button></div></div>';
+  h+='<div class="card sm hydro"><span class="plus" style="background:var(--sage-t);color:var(--sage);flex:none">'+ic('water_drop','s24 f')+'</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="h-sm">Hydration</b><span class="muted num" style="font-size:13px;white-space:nowrap">'+(wl*.25).toFixed(2).replace(/0$/,'')+' / '+(wg*.25).toFixed(1)+' L</span></div>'+bar(wl/wg*100,'sage')+'</div><div style="display:flex;gap:6px;flex:none"><button class="iconbtn" data-act="water" data-v="-1" aria-label="Remove 250 ml">'+ic('remove','s18')+'</button><button class="pill sage" style="height:36px;padding:0 12px;font-weight:600" data-act="water" data-v="1" aria-label="Add 250 ml">+250 ml</button></div></div>';
   // nutrition
   compactFood();
   var d0=ymd(addDays(new Date(),UI.foodOff)),list=D.foodLog[d0]||[],t=sumEntries(list),tg=D.foodTargets||{};
