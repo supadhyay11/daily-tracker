@@ -319,6 +319,15 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
 .chips2{display:flex;flex-wrap:wrap;gap:8px}
 .chipb{height:44px;padding:0 16px;border-radius:999px;background:var(--wash2);color:var(--fg2);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .chipb[aria-pressed="true"]{background:var(--sage-c);color:#fff}
+.big{display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--sage-c) 14%,var(--card)),var(--card))}
+.big .eyebrow{display:flex;align-items:center;gap:6px;color:var(--sage)}
+.big-row{display:flex;align-items:center;gap:12px}
+.big-row .cb{flex:none}
+.big-row.done .cb{background:var(--sage-c);border-color:var(--sage-c);color:#fff}
+.big-row .txt{flex:1;min-width:0;font-size:18px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere;text-align:left}
+.big-row.done .txt{text-decoration:line-through;color:var(--fg3)}
+.remrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.remrow input[type=time]{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:0 8px;font:inherit}
 </style>
 </head>
 <body>
@@ -367,6 +376,7 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
   <div><div class="l">Which days?</div>
     <div class="seg" style="margin-bottom:10px"><button data-act="hpreset" data-v="all">Every day</button><button data-act="hpreset" data-v="weekdays">Weekdays</button><button data-act="hpreset" data-v="weekend">Weekends</button></div>
     <div class="dchips" id="hbDays" role="group" aria-label="Days"></div></div>
+  <div><label class="l" for="hbTime">Reminder time (optional)</label><input class="field" type="time" id="hbTime"></div>
   <button class="btn" data-act="save-habit" id="hbSave">Add habit</button>
   <button class="btn danger" data-act="del-habit" id="hbDel" hidden>Delete habit</button>
 </div></div>
@@ -489,7 +499,7 @@ function save(key){
   if(!window.cloudSignedIn){try{localStorage.setItem('trackerDirty','1')}catch(e){}}
   if(window.cloudPush)window.cloudPush();
 }
-var UI={hm:0,hsel:'',tab:'today',wk:0,plan:'habits',showDone:false,hdays:[0,1,2,3,4,5,6],editHabit:null,foodOff:0,foodOpen:false,userName:'',
+var UI={bigEdit:false,hm:0,hsel:'',tab:'today',wk:0,plan:'habits',showDone:false,hdays:[0,1,2,3,4,5,6],editHabit:null,foodOff:0,foodOpen:false,userName:'',
   sync:{kind:'off',msg:'Saved on this device only.',email:''},
   fd:{tab:'search',q:'',results:[],msg:'',picked:null,code:'',scanning:false}};
 function waterGoal(){var g=parseInt((D.settings||{}).waterGoal,10);return g>0?g:8}
@@ -601,14 +611,65 @@ function taskRow(t,withDel){
 function habitRow(h,iso){
   var done=checked(h,iso),s=habitStreak(h),tags='';
   if(s>1)tags+='<span class="fire">'+ic('local_fire_department','s16 f')+s+' days</span>';
+  if(h.time)tags+='<span class="time">'+ic('alarm','s14')+fmtTime(h.time)+'</span>';
   if(h.days&&h.days.length<7)tags+='<span class="time">'+esc(daysLabel(h))+'</span>';
   else if(!h.days)tags+='<span class="time num">'+weekScore(h,getMonday(parseYMD(iso)))+'/'+habitGoal(h)+' this week</span>';
   return '<div class="row'+(done?' done':'')+'"><button class="rowmain" data-act="hab" data-id="'+h.id+'" data-date="'+iso+'" aria-pressed="'+done+'"><span class="cb">'+ic('check','s16')+'</span><span class="tx"><span>'+esc(h.text)+'</span>'+(tags?'<span class="tags">'+tags+'</span>':'')+'</span></button></div>';
 }
 
+function fmtTime(t){var a=(t||'').split(':'),h=+a[0],m=a[1]||'00';return (h%12||12)+':'+m+' '+(h<12?'AM':'PM')}
+function bigThing(iso){return (D.focusByDate[iso]||[])[0]||null}
+function bigCard(today){
+  var b=bigThing(today),h='';
+  if(b&&!UI.bigEdit){
+    h+='<div class="card big"><div class="eyebrow">'+ic('flag','s16 f')+'Your one big thing</div><div class="big-row'+(b.done?' done':'')+'"><button class="rowmain" style="flex:none;padding:0;background:none" data-act="big-tog" aria-pressed="'+!!b.done+'" aria-label="Mark done"><span class="cb">'+ic('check','s16')+'</span></button><span class="txt">'+esc(b.text)+'</span><button class="iconbtn" data-act="big-edit" aria-label="Edit">'+ic('edit','s18')+'</button></div>'+(b.done?'<div class="muted" style="font-size:13px">Done. Everything else today is a bonus.</div>':'')+'</div>';
+  }else{
+    h+='<form class="card big" id="bigForm"><div class="eyebrow">'+ic('flag','s16 f')+'Your one big thing</div><div style="display:flex;gap:8px"><input class="field" id="bigText" placeholder="What matters most today?" aria-label="Your one big thing today" autocomplete="off" value="'+esc(b?b.text:'')+'"><button class="btn sm" type="submit" style="flex:none">'+(b?'Save':'Set')+'</button></div></form>';
+  }
+  return h;
+}
+/* ---------- reminders ---------- */
+function remCfg(){var r=(D.settings||{}).rem||{};return {m:Object.assign({on:false,t:'08:00'},r.m),e:Object.assign({on:false,t:'20:30'},r.e),h:r.h!==false}}
+function saveRem(c){D.settings=Object.assign({},D.settings||{});D.settings.rem=c;save('settings');scheduleReminders()}
+function nid(str){var n=0;for(var i=0;i<str.length;i++)n=(n*31+str.charCodeAt(i))|0;return Math.abs(n)%2000000000+1}
+function reminderList(){
+  var c=remCfg(),out=[];
+  if(c.m.on)out.push({key:'m',t:c.m.t,days:[0,1,2,3,4,5,6],title:'Good morning',body:'What is your one big thing today?',check:function(){return !bigThing(todayKey())}});
+  if(c.e.on)out.push({key:'e',t:c.e.t,days:[0,1,2,3,4,5,6],title:'Evening check-in',body:'How was today? Log your mood and tick off what you did.',check:function(){return !D.moodByDate[todayKey()]}});
+  if(c.h)D.weeklyTasks.forEach(function(h){if(h.time)out.push({key:'h'+h.id,t:h.time,days:h.days||[0,1,2,3,4,5,6],title:h.text,body:'Time for this habit.',check:function(){return !checked(h,todayKey())&&sched(h,todayKey())}})});
+  return out;
+}
+var REM={timers:[]};
+function scheduleReminders(){
+  REM.timers.forEach(clearTimeout);REM.timers=[];
+  var list=reminderList(),LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+  if(LN){
+    // Native app: the phone fires these even when Antly is closed. Repeats daily, or weekly for habits on chosen days.
+    var notes=[];
+    list.forEach(function(r){var p=r.t.split(':'),hr=+p[0],mn=+p[1];
+      if(r.days.length===7)notes.push({id:nid(r.key),title:r.title,body:r.body,schedule:{on:{hour:hr,minute:mn},allowWhileIdle:true}});
+      else r.days.forEach(function(d){notes.push({id:nid(r.key+d),title:r.title,body:r.body,schedule:{on:{weekday:((d+1)%7)+1,hour:hr,minute:mn},allowWhileIdle:true}})});
+    });
+    LN.getPending().then(function(pd){return pd.notifications&&pd.notifications.length?LN.cancel({notifications:pd.notifications}):null}).then(function(){return notes.length?LN.schedule({notifications:notes}):null}).catch(function(){});
+    return;
+  }
+  // Browser: only while the page is open. Fire the next occurrence today.
+  var now=new Date();
+  list.forEach(function(r){
+    if(r.days.indexOf(dowOf(todayKey()))<0)return;
+    var p=r.t.split(':'),at=new Date();at.setHours(+p[0],+p[1],0,0);var ms=at-now;
+    if(ms<=0||ms>864e5)return;
+    REM.timers.push(setTimeout(function(){
+      if(!r.check())return;
+      if('Notification' in window&&Notification.permission==='granted'){try{new Notification(r.title,{body:r.body,icon:'icon-180.png'})}catch(e){}}
+      toast(r.title+': '+r.body);
+    },ms));
+  });
+}
 function doneOnDay(iso){
   var hs=D.weeklyTasks.filter(function(h){return checked(h,iso)}).map(function(h){return h.text});
   var ts=D.todoItems.filter(function(t){return t.done&&t.doneOn===iso}).map(function(t){return t.text});
+  var bt=(D.focusByDate[iso]||[])[0];if(bt&&bt.done)ts.unshift(bt.text);
   return {habits:hs,tasks:ts};
 }
 function rHist(){
@@ -643,6 +704,7 @@ function vToday(){
   var h='';
   h+='<div><div class="eyebrow">'+new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px"><h1 class="h-xl">'+greetingText()+'</h1><span class="pill wash"><span class="dot" style="color:var(--sage)"></span>'+(bal>=70?'In Flow':bal>=30?'Building':'Fresh start')+'</span></div></div>';
   var note=(!st.tot&&!open.length)?'Add a habit or a task to get going.':(st.tot&&st.done===st.tot)?'All habits done today.'+(open.length?' '+open.length+' task'+(open.length===1?'':'s')+' open.':''):(st.tot-st.done)+' habit'+(st.tot-st.done===1?'':'s')+' left today'+(open.length?' and '+open.length+' open task'+(open.length===1?'':'s')+(overdue?' ('+overdue+' overdue)':''):'')+'.';
+  h+=bigCard(today);
   var dn=doneOnDay(today),cnt=dn.habits.length+dn.tasks.length;
   h+='<div class="card sm done-strip"><div class="sec-h" style="margin:0"><h2 class="h-sm">Done today</h2><button class="link" data-act="open-hist">History</button></div>'+(cnt?'<div class="chips">'+dn.habits.concat(dn.tasks).map(function(x){return '<span class="pill sage">'+ic('check','s14')+esc(x)+'</span>'}).join('')+'</div>':'<span class="muted" style="font-size:13px">Nothing yet. Check something off below.</span>')+'</div>';
   h+='<div class="card harmony"><div class="harmony-row"><div class="ring">'+ring(bal,40,8,'var(--sage-c)')+'<div class="c"><b class="num">'+bal+'%</b><span>BALANCE</span></div></div><div class="meters">';
@@ -823,7 +885,7 @@ function openHabitSheet(id){
   var h=id?D.weeklyTasks.filter(function(x){return x.id===id})[0]:null;
   UI.editHabit=h?h.id:null;
   UI.hdays=h?(h.days?h.days.slice():[0,1,2,3,4,5,6]):[0,1,2,3,4,5,6];
-  $('#hbTitle').value=h?h.text:'';$('#hbHead').textContent=h?'Edit habit':'Add a habit';$('#hbSave').textContent=h?'Save changes':'Add habit';$('#hbDel').hidden=!h;
+  $('#hbTitle').value=h?h.text:'';$('#hbTime').value=h&&h.time?h.time:'';$('#hbHead').textContent=h?'Edit habit':'Add a habit';$('#hbSave').textContent=h?'Save changes':'Add habit';$('#hbDel').hidden=!h;
   rHdays();closeSheets();openSheet('#shHabit');if(!h)setTimeout(function(){$('#hbTitle').focus()},300);
 }
 function saveHabit(){
@@ -831,9 +893,9 @@ function saveHabit(){
   if(!title){toast('Give the habit a name first');return false}
   if(!UI.hdays.length){toast('Pick at least one day');return false}
   var days=UI.hdays.slice().sort(function(a,b){return a-b});
-  if(UI.editHabit){var h=D.weeklyTasks.filter(function(x){return x.id===UI.editHabit})[0];if(h){h.text=title;h.days=days;h.goal=days.length}}
-  else D.weeklyTasks.push({id:uid(),text:title,goal:days.length,days:days});
-  save('weeklyTasks');UI.plan='habits';render();toast(UI.editHabit?'Habit updated':'Habit added');return true;
+  if(UI.editHabit){var h=D.weeklyTasks.filter(function(x){return x.id===UI.editHabit})[0];if(h){h.text=title;h.days=days;h.goal=days.length;h.time=$('#hbTime').value||''}}
+  else D.weeklyTasks.push({id:uid(),text:title,goal:days.length,days:days,time:$('#hbTime').value||''});
+  save('weeklyTasks');UI.plan='habits';render();scheduleReminders();toast(UI.editHabit?'Habit updated':'Habit added');return true;
 }
 
 /* ---------- food sheet ---------- */
@@ -1019,8 +1081,14 @@ function rSync(){
     h+='<div class="card sm" style="display:flex;gap:12px;align-items:center"><span class="avatar">'+esc((UI.userName||s.email).charAt(0).toUpperCase())+'</span><div style="flex:1;min-width:0"><b>'+esc(UI.userName||'Signed in')+'</b><p class="muted" style="overflow:hidden;text-overflow:ellipsis">'+esc(s.email)+'</p></div></div>';
     h+='<p class="muted">'+esc(s.msg||'')+' Your tasks, goals, mood, water and food stay the same on every device where you sign in.</p><button class="btn ghost" data-act="signout">Sign out</button>';
   } else {
-    h+='<p class="muted">'+esc(s.msg||'Saved on this device only.')+' Sign in to keep your data in sync across your phone and laptop.</p><button class="btn" data-act="signin">'+ic('login','s20')+'Sign in with Google</button>';
+    h+='<p class="muted">'+esc(s.msg||'Saved on this device only.')+' Sign in to keep your data in sync across your phone and laptop.</p><div style="display:flex;flex-direction:column;gap:10px"><button class="btn" data-act="signin" data-v="google">'+ic('login','s20')+'Continue with Google</button><button class="btn ghost" data-act="signin" data-v="apple">Continue with Apple</button><button class="btn ghost" data-act="signin" data-v="facebook">Continue with Facebook</button></div>';
   }
+  var rc=remCfg(),native=!!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications),perm=('Notification' in window)?Notification.permission:'unsupported';
+  h+='<div><div class="eyebrow" style="margin-bottom:8px">Reminders</div><div class="card sm" style="display:flex;flex-direction:column;gap:12px">';
+  [['m','Morning plan','Ask for your one big thing'],['e','Evening check-in','Mood and wrap-up']].forEach(function(x){var c=rc[x[0]];h+='<div class="remrow"><label class="chk" style="flex:1"><input type="checkbox" data-rem="'+x[0]+'" '+(c.on?'checked':'')+'><span><b>'+x[1]+'</b><br><span class="muted" style="font-size:12.5px">'+x[2]+'</span></span></label><input type="time" data-remt="'+x[0]+'" value="'+c.t+'" aria-label="'+x[1]+' time"></div>'});
+  h+='<label class="chk"><input type="checkbox" data-rem="h" '+(rc.h?'checked':'')+'><span><b>Habit reminders</b><br><span class="muted" style="font-size:12.5px">At the time you set on each habit</span></span></label>';
+  if(!native)h+='<p class="muted" style="font-size:12.5px">'+(perm==='granted'?'Reminders appear while Antly is open in your browser. Closed-app reminders arrive with the iPhone and Android apps.':perm==='unsupported'?'This browser cannot show notifications. Reminders appear in the app while it is open. Closed-app reminders arrive with the iPhone and Android apps.':'Reminders appear while Antly is open. Closed-app reminders arrive with the iPhone and Android apps.')+'</p>'+(perm==='default'?'<button class="btn ghost sm" data-act="rem-perm">Allow browser notifications</button>':perm==='denied'?'<p class="muted" style="font-size:12.5px">Notifications are blocked in your browser settings.</p>':'');
+  h+='</div></div>';
   var tp=themePref();
   h+='<div><div class="eyebrow" style="margin-bottom:8px">Theme</div><div class="seg theme-seg">'+['auto','light','dark'].map(function(t){return '<button data-act="theme" data-v="'+t+'" aria-pressed="'+(tp===t)+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>'}).join('')+'</div></div>';
   h+='<div style="display:flex;gap:10px"><button class="btn ghost sm" style="flex:1" data-act="export">'+ic('download','s18')+'Export data</button><button class="btn ghost sm" style="flex:1" data-act="import">'+ic('upload','s18')+'Import data</button></div>';
@@ -1083,6 +1151,9 @@ document.addEventListener('click',function(e){
     case 'tab':case 'go':show(ds.tab);break;
     case 'plan':UI.plan=v;show('plan');render();break;
     case 'close':closeSheets();break;
+    case 'big-tog':var bb=bigThing(todayKey());if(bb){bb.done=!bb.done;save('focusByDate');render();if(bb.done)toast('Big thing done. Nice.')}break;
+    case 'big-edit':UI.bigEdit=true;render();setTimeout(function(){var i=$('#bigText');if(i){i.focus();i.select()}},0);break;
+    case 'rem-perm':if('Notification' in window)Notification.requestPermission().then(function(){rSync();scheduleReminders()});break;
     case 'wel-tog':var wi=+ds.i,wx=UI.starters.indexOf(wi);if(wx>-1)UI.starters.splice(wx,1);else UI.starters.push(wi);rWelcome();break;
     case 'wel-go':UI.starters.sort().forEach(function(i){D.weeklyTasks.push({id:uid(),text:STARTERS[i],goal:7,days:[0,1,2,3,4,5,6]})});save('weeklyTasks');markOnboarded();closeSheets();render();toast('You\u2019re all set');break;
     case 'wel-skip':markOnboarded();closeSheets();break;
@@ -1148,7 +1219,7 @@ document.addEventListener('click',function(e){
       addEntry(Object.assign({name:nm},vals));closeSheets();break;
     case 'fd-startscan':UI.fd.scanning=true;rFood();break;
     case 'fd-stopscan':stopScan();rFood();break;
-    case 'signin':if(window.cloudSignIn)window.cloudSignIn();else toast('Sign-in needs an internet connection');break;
+    case 'signin':if(window.cloudSignIn)window.cloudSignIn(v);else toast('Sign-in needs an internet connection');break;
     case 'signout':if(window.cloudSignOut)window.cloudSignOut();break;
     case 'theme':applyTheme(v);break;
     case 'export':
@@ -1162,6 +1233,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheets(
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.dataset&&t.dataset.prog){var g=D.goalItems.filter(function(x){return x.id===t.dataset.prog})[0];if(g){g.progress=parseInt(t.value,10);save('goalItems');render()}}
+  if(t.dataset&&t.dataset.rem){var c1=remCfg();if(t.dataset.rem==='h')c1.h=t.checked;else c1[t.dataset.rem].on=t.checked;saveRem(c1);
+    if(t.checked&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(function(){rSync()})}
+  if(t.dataset&&t.dataset.remt){var c2=remCfg();if(t.value){c2[t.dataset.remt].t=t.value;saveRem(c2)}}
   if(t.id==='importFile'){
     var f=t.files[0];if(!f)return;var r=new FileReader();
     r.onload=function(){
@@ -1186,11 +1260,13 @@ document.addEventListener('input',function(e){
 document.addEventListener('submit',function(e){
   var f=e.target;e.preventDefault();
   if(f.id==='quickAdd'){var i=$('#qaText');if(addTask(i.value,'',false)){setTimeout(function(){var q=$('#qaText');if(q){q.value='';q.focus()}},0)}}
+  if(f.id==='bigForm'){var bv=($('#bigText').value||'').trim();if(!bv){toast('Write your one big thing first');return}
+    var t0=todayKey(),old=bigThing(t0);D.focusByDate[t0]=[{id:old?old.id:uid(),text:bv,done:old?!!old.done:false}];UI.bigEdit=false;save('focusByDate');render();toast('Big thing set');return}
   if(f.id==='smartForm'){var sq=($('#smartQ').value||'').trim();openFood(null,'search',sq||null)}
   if(f.id==='fdSearchForm')foodSearch();
   if(f.id==='fdCodeForm')lookupBarcode($('#fdCode').value);
 });
-document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){render();scheduleReminders()}});
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){render()});
 
 var STARTERS=['Drink enough water','Exercise','Read for 20 minutes','Meditate','Plan tomorrow','In bed by 11'];
@@ -1209,13 +1285,122 @@ function doDeleteAll(){
 }
 migrate();
 render();show('today');
-setTimeout(onboardCheck,1500);
+setTimeout(onboardCheck,1500);scheduleReminders();
 })();
 </script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, deleteUser, FacebookAuthProvider, OAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Same Firebase project and document as the original Daily Tracker, so existing data and sign-in carry over.
+const firebaseConfig = {
+  apiKey: "AIzaSyCC4R4y19E_oqc7KFGiuSLjl72UAmawswI",
+  authDomain: "daily-tracker-9ddd5.firebaseapp.com",
+  projectId: "daily-tracker-9ddd5",
+  storageBucket: "daily-tracker-9ddd5.firebasestorage.app",
+  messagingSenderId: "521984800225",
+  appId: "1:521984800225:web:84179dfe76e203c1cc0ea0"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const T = window.Antly;
+let ref = null, unsub = null, pushTimer = null, lastJson = '', email = '';
+
+const status = (kind, msg) => T.setSync(kind, msg, email);
+
+window.cloudSignIn = async (which) => {
+  let p;
+  if (which === 'facebook') { p = new FacebookAuthProvider(); p.addScope('email'); }
+  else if (which === 'apple') { p = new OAuthProvider('apple.com'); p.addScope('email'); p.addScope('name'); }
+  else p = new GoogleAuthProvider();
+  try { await signInWithPopup(auth, p); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+      try { await signInWithRedirect(auth, p); } catch (e2) { status('err', 'Sign-in failed (' + e2.code + ').'); }
+    } else if (e.code === 'auth/account-exists-with-different-credential') {
+      status('err', 'You already signed up with another method using this email. Use that one instead.');
+    } else if (e.code === 'auth/operation-not-allowed') {
+      status('err', 'This sign-in method is not turned on yet.');
+    } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') {
+      status('err', 'Sign-in failed (' + e.code + ').');
+    }
+  }
+};
+window.cloudSignOut)window.cloudSignOut();break;
+    case 'theme':applyTheme(v);break;
+    case 'export':
+      var blob=new Blob([JSON.stringify(getState(),null,2)],{type:'application/json'}),an=document.createElement('a');
+      an.href=URL.createObjectURL(blob);an.download='antly-'+todayKey()+'.json';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(an.href)},1000);break;
+    case 'import':$('#importFile').click();break;
+  }
+});
+$('#scrim').addEventListener('click',closeSheets);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheets()});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.prog){var g=D.goalItems.filter(function(x){return x.id===t.dataset.prog})[0];if(g){g.progress=parseInt(t.value,10);save('goalItems');render()}}
+  if(t.dataset&&t.dataset.rem){var c1=remCfg();if(t.dataset.rem==='h')c1.h=t.checked;else c1[t.dataset.rem].on=t.checked;saveRem(c1);
+    if(t.checked&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(function(){rSync()})}
+  if(t.dataset&&t.dataset.remt){var c2=remCfg();if(t.value){c2[t.dataset.remt].t=t.value;saveRem(c2)}}
+  if(t.id==='importFile'){
+    var f=t.files[0];if(!f)return;var r=new FileReader();
+    r.onload=function(){
+      try{var data=JSON.parse(r.result);if(!data||typeof data!=='object')throw new Error('bad');
+        applyState(mergeState(getState(),data));KEYS.forEach(function(k){save(k)});toast('Imported');
+      }catch(err){toast('That file is not a valid Antly or Daily Tracker export')}
+      t.value='';
+    };r.readAsText(f);
+  }
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.dataset&&t.dataset.prog){var el=document.getElementById('gp-'+t.dataset.prog);if(el)el.textContent=t.value+'%'}
+  if(t.id==='wkNote'){
+    clearTimeout(UI.noteT);var wk=t.dataset.wk,v=t.value;
+    UI.noteT=setTimeout(function(){if(v.trim())D.weeklyNotes[wk]=v;else delete D.weeklyNotes[wk];save('weeklyNotes')},600);
+  }
+  if(t.id==='fdGrams')pickPreview();
+  if(t.id==='fdQ')UI.fd.q=t.value;
+  if(t.id==='fdCode')UI.fd.code=t.value;
+});
+document.addEventListener('submit',function(e){
+  var f=e.target;e.preventDefault();
+  if(f.id==='quickAdd'){var i=$('#qaText');if(addTask(i.value,'',false)){setTimeout(function(){var q=$('#qaText');if(q){q.value='';q.focus()}},0)}}
+  if(f.id==='bigForm'){var bv=($('#bigText').value||'').trim();if(!bv){toast('Write your one big thing first');return}
+    var t0=todayKey(),old=bigThing(t0);D.focusByDate[t0]=[{id:old?old.id:uid(),text:bv,done:old?!!old.done:false}];UI.bigEdit=false;save('focusByDate');render();toast('Big thing set');return}
+  if(f.id==='smartForm'){var sq=($('#smartQ').value||'').trim();openFood(null,'search',sq||null)}
+  if(f.id==='fdSearchForm')foodSearch();
+  if(f.id==='fdCodeForm')lookupBarcode($('#fdCode').value);
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){render();scheduleReminders()}});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){render()});
+
+var STARTERS=['Drink enough water','Exercise','Read for 20 minutes','Meditate','Plan tomorrow','In bed by 11'];
+function hasData(){return !!(D.weeklyTasks.length||D.todoItems.length||D.goalItems.length||D.routineItems.length||Object.keys(D.moodByDate).length||Object.keys(D.foodLog).length)}
+function onboardedFlag(){try{return localStorage.getItem('antlyOnboarded')==='1'}catch(e){return false}}
+function markOnboarded(){try{localStorage.setItem('antlyOnboarded','1')}catch(e){}D.settings=D.settings||{};if(!D.settings.onboarded){D.settings.onboarded=true;save('settings')}}
+function rWelcome(){$('#welChips').innerHTML=STARTERS.map(function(n,i){return '<button class="chipb" data-act="wel-tog" data-i="'+i+'" aria-pressed="'+(UI.starters.indexOf(i)>-1)+'">'+esc(n)+'</button>'}).join('')}
+function onboardCheck(){
+  if(D.settings&&D.settings.onboarded||onboardedFlag()){return}
+  if(hasData()){markOnboarded();return}
+  UI.starters=[0,1,2];rWelcome();openSheet('#shWelcome');
+}
+function doDeleteAll(){
+  var go=function(){KEYS.concat(['trackerDirty','antlyMigrated','antlyOnboarded']).forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+  if(window.cloudDeleteAll){toast('Deleting\u2026');window.cloudDeleteAll().then(go).catch(function(){toast('Could not delete the cloud copy. Check your connection and try again.')})}else go();
+}
+migrate();
+render();show('today');
+setTimeout(onboardCheck,1500);scheduleReminders();
+})();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, deleteUser, FacebookAuthProvider, OAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // Same Firebase project and document as the original Daily Tracker, so existing data and sign-in carry over.
