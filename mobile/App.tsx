@@ -13,7 +13,7 @@ import { Icon, IconName, T } from './src/components/ui';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { dayKey, useStored } from './src/storage';
 import { DayState, Habit, emptyDay, starterHabits } from './src/data';
-import { space, usePalette } from './src/theme';
+import { ThemePref, space, usePalette } from './src/theme';
 
 type Tab = 'today' | 'plan' | 'health';
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
@@ -23,7 +23,8 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 ];
 
 export default function App() {
-  const p = usePalette();
+  const [themePref, setThemePref] = useStored<ThemePref>('theme', 'auto');
+  const p = usePalette(themePref);
   const [loaded] = useFonts({
     PlusJakartaSans_400Regular,
     PlusJakartaSans_500Medium,
@@ -52,6 +53,8 @@ export default function App() {
               day={day}
               setDay={setDay}
               onHistory={() => {}}
+              theme={themePref}
+              onTheme={() => setThemePref(themePref === 'auto' ? 'light' : themePref === 'light' ? 'dark' : 'auto')}
               onSettings={() => {}}
               onPlan={() => setTab('plan')}
               onWrapUp={() => {}}

@@ -49,24 +49,28 @@ export const light: Palette = {
 };
 
 export const dark: Palette = {
-  background: '#161513',
-  surface: '#1F1D1A',
-  surfaceLow: '#24221F',
+  background: '#121110',
+  surface: '#1E1C19',
+  surfaceLow: '#191714',
   surfaceContainer: '#2B2824',
   primary: '#A5B4FC',
   onPrimary: '#1E1B4B',
-  primaryContainer: '#3730A3',
-  onPrimaryContainer: '#EEF2FF',
+  primaryContainer: '#262452',
+  onPrimaryContainer: '#E0E7FF',
   onSurface: '#F5F2ED',
   onSurfaceVariant: '#A8A29E',
   outline: '#78716C',
-  outlineVariant: '#34302C',
+  outlineVariant: '#37332E',
   moodBg: mood.bgDark,
   dark: true,
 };
 
-export function usePalette(): Palette {
-  return useColorScheme() === 'dark' ? dark : light;
+export type ThemePref = 'auto' | 'light' | 'dark';
+
+export function usePalette(pref: ThemePref = 'auto'): Palette {
+  const system = useColorScheme();
+  const scheme = pref === 'auto' ? system : pref;
+  return scheme === 'dark' ? dark : light;
 }
 
 // Spacing, radii and type scale from the Stitch style sheet (8px grid).

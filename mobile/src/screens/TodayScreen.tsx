@@ -3,13 +3,15 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { Card, Icon, ProgressRing, RoundButton, T } from '../components/ui';
 import { fmtTime, useTodayMeetings } from '../calendar';
 import { DayState, Habit, WATER_GOAL } from '../data';
-import { Palette, font, mood, radius, space, type } from '../theme';
+import { Palette, ThemePref, font, mood, radius, space, type } from '../theme';
 
 type Props = {
   p: Palette;
   habits: Habit[];
   day: DayState;
   setDay: (f: (d: DayState) => DayState) => void;
+  theme: ThemePref;
+  onTheme: () => void;
   onHistory: () => void;
   onSettings: () => void;
   onPlan: () => void;
@@ -21,7 +23,7 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-export function TodayScreen({ p, habits, day, setDay, onHistory, onSettings, onPlan, onWrapUp }: Props) {
+export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory, onSettings, onPlan, onWrapUp }: Props) {
   const today = new Date();
   const dow = today.getDay();
   const todays = useMemo(() => habits.filter((h) => h.days.includes(dow)), [habits, dow]);
@@ -48,6 +50,12 @@ export function TodayScreen({ p, habits, day, setDay, onHistory, onSettings, onP
           <T p={p} v="headlineLg">{greeting()}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: space.xs }}>
+          <RoundButton
+            p={p}
+            icon={theme === 'auto' ? 'brightness-auto' : theme === 'light' ? 'light-mode' : 'dark-mode'}
+            label={`Theme: ${theme}. Tap to change`}
+            onPress={onTheme}
+          />
           <RoundButton p={p} icon="calendar-today" label="History" onPress={onHistory} />
           <RoundButton p={p} icon="settings" label="Settings" onPress={onSettings} />
         </View>
