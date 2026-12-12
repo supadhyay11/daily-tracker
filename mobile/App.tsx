@@ -1,101 +1,113 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
+  PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { Icon, IconName, T } from './src/components/ui';
 import { TodayScreen } from './src/screens/TodayScreen';
-import { dayKey, useStored } from './src/storage';
-import { DayState, Habit, emptyDay, starterHabits } from './src/data';
-import { ThemePref, space, usePalette } from './src/theme';
+import { PlanScreen } from './src/screens/Plan';
+import { HealthScreen } from './src/screens/Health';
+import { HistoryScreen } from './src/screens/History';
+import { InsightsScreen } from './src/screens/Insights';
+import { WrapUp } from './src/screens/WrapUp';
+import { JournalScreen } from './src/screens/Journal';
+import { SettingsScreen } from './src/screens/Settings';
+import { Paywall } from './src/screens/Paywall';
+import { Onboarding, SignIn } from './src/screens/Onboarding';
+import { StoreProvider, useStore } from './src/store';
+import { scheduleReminders } from './src/notifications';
+import { space, usePalette } from './src/theme';
 
 type Tab = 'today' | 'plan' | 'health';
+type Route =
+  | { n: 'tabs' } | { n: 'history' } | { n: 'insights' } | { n: 'wrap' } | { n: 'settings' }
+  | { n: 'paywall' } | { n: 'signin' } | { n: 'journal'; id: string | null };
+
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Today', icon: 'today' },
   { id: 'plan', label: 'Plan', icon: 'checklist' },
   { id: 'health', label: 'Health', icon: 'favorite' },
 ];
 
-export default function App() {
-  const [themePref, setThemePref] = useStored<ThemePref>('theme', 'auto');
-  const p = usePalette(themePref);
-  const [loaded] = useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-  });
+function Shell() {
+  const s = useStore();
+  const p = usePalette(s.theme);
   const [tab, setTab] = useState<Tab>('today');
-  const [habits] = useStored<Habit[]>('habits', starterHabits);
-  const [days, setDays] = useStored<Record<string, DayState>>('days', {});
-  const key = dayKey();
-  const day = days[key] ?? emptyDay;
-  const setDay = (f: (d: DayState) => DayState) =>
-    setDays((all) => ({ ...all, [key]: f(all[key] ?? emptyDay) }));
+  const [stack, setStack] = useState<Route[]>([{ n: 'tabs' }]);
+  const route = stack[stack.length - 1];
+  const push = (r: Route) => setStack((st) => [...st, r]);
+  const pop = () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
 
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: p.background }} />;
+  useEffect(() => {
+    if (s.ready && s.settings.onboarded) scheduleReminders(s.settings, s.habits);
+  }, [s.ready, s.settings.onboarded, s.settings.morning, s.settings.evening, s.settings.habitReminders, s.habits]);
 
-  return (
-    <SafeAreaProvider>
-      <SafeAreaView style={{ flex: 1, backgroundColor: p.background }} edges={['top']}>
-        <StatusBar style={p.dark ? 'light' : 'dark'} />
+  let body: React.ReactNode;
+  if (!s.ready) body = <View style={{ flex: 1 }} />;
+  else if (!s.settings.onboarded) body = <Onboarding p={p} onDone={() => { setTab('today'); setStack([{ n: 'tabs' }]); }} />;
+  else if (route.n === 'history') body = <HistoryScreen p={p} onBack={pop} onInsights={() => push({ n: 'insights' })} />;
+  else if (route.n === 'insights') body = <InsightsScreen p={p} onBack={pop} onUpgrade={() => push({ n: 'paywall' })} />;
+  else if (route.n === 'wrap') body = <WrapUp p={p} onClose={pop} />;
+  else if (route.n === 'journal') body = <JournalScreen p={p} id={route.id} onBack={pop} />;
+  else if (route.n === 'paywall') body = <Paywall p={p} onClose={pop} />;
+  else if (route.n === 'signin') body = <SignIn p={p} onSkip={pop} onBack={pop} />;
+  else if (route.n === 'settings')
+    body = <SettingsScreen p={p} onBack={pop} onPaywall={() => push({ n: 'paywall' })} onSignIn={() => push({ n: 'signin' })} onDeleted={() => { setTab('today'); setStack([{ n: 'tabs' }]); }} />;
+  else
+    body = (
+      <>
         <View style={{ flex: 1 }}>
-          {tab === 'today' ? (
-            <TodayScreen
-              p={p}
-              habits={habits}
-              day={day}
-              setDay={setDay}
-              onHistory={() => {}}
-              theme={themePref}
-              onTheme={() => setThemePref(themePref === 'auto' ? 'light' : themePref === 'light' ? 'dark' : 'auto')}
-              onSettings={() => {}}
-              onPlan={() => setTab('plan')}
-              onWrapUp={() => {}}
-            />
-          ) : (
-            <View style={styles.soon}>
-              <T p={p} v="headlineMd">{tab === 'plan' ? 'Plan' : 'Health'}</T>
-              <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Coming in the next slice.</T>
-            </View>
+          {tab === 'today' && (
+            <TodayScreen p={p} habits={s.habits} day={s.today} setDay={s.setToday} theme={s.theme}
+              onTheme={() => s.setTheme(s.theme === 'auto' ? 'light' : s.theme === 'light' ? 'dark' : 'auto')}
+              onHistory={() => push({ n: 'history' })} onSettings={() => push({ n: 'settings' })}
+              onPlan={() => setTab('plan')} onWrapUp={() => push({ n: 'wrap' })} showCalendar={s.settings.calendar} />
+          )}
+          {tab === 'plan' && <PlanScreen p={p} />}
+          {tab === 'health' && (
+            <HealthScreen p={p} onWrite={() => push({ n: 'journal', id: null })} onOpenEntry={(id) => push({ n: 'journal', id })}
+              onInsights={() => push({ n: 'insights' })} onHistory={() => push({ n: 'history' })} />
           )}
         </View>
-        <SafeAreaView
-          edges={['bottom']}
-          style={[styles.tabbar, { backgroundColor: p.surface, borderColor: p.outlineVariant }]}
-        >
+        <SafeAreaView edges={['bottom']} style={[styles.tabbar, { backgroundColor: p.surface, borderColor: p.outlineVariant }]}>
           <View style={styles.tabrow}>
             {tabs.map((t) => {
-              const on = t.id === tab;
-              const c = on ? p.primary : p.onSurfaceVariant;
+              const on = t.id === tab; const c = on ? p.primary : p.onSurfaceVariant;
               return (
-                <Pressable
-                  key={t.id}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setTab(t.id)}
-                  style={styles.tab}
-                >
-                  <Icon name={t.icon} size={22} color={c} />
-                  <T p={p} v="labelSm" color={c}>{t.label}</T>
+                <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(t.id)} style={styles.tab}>
+                  <Icon name={t.icon} size={22} color={c} /><T p={p} v="labelSm" color={c}>{t.label}</T>
                 </Pressable>
               );
             })}
           </View>
         </SafeAreaView>
-      </SafeAreaView>
+      </>
+    );
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: p.background }} edges={['top']}>
+      <StatusBar style={p.dark ? 'light' : 'dark'} />
+      {body}
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
+  if (!loaded) return <View style={{ flex: 1 }} />;
+  return (
+    <SafeAreaProvider>
+      <StoreProvider>
+        <Shell />
+      </StoreProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  soon: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm },
   tabbar: { borderTopWidth: StyleSheet.hairlineWidth * 2 },
   tabrow: { flexDirection: 'row', paddingHorizontal: space.md, paddingVertical: space.xs },
   tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 2 },

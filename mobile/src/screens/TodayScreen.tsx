@@ -16,6 +16,7 @@ type Props = {
   onSettings: () => void;
   onPlan: () => void;
   onWrapUp: () => void;
+  showCalendar?: boolean;
 };
 
 const greeting = () => {
@@ -23,12 +24,12 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory, onSettings, onPlan, onWrapUp }: Props) {
+export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory, onSettings, onPlan, onWrapUp, showCalendar = true }: Props) {
   const today = new Date();
   const dow = today.getDay();
   const todays = useMemo(() => habits.filter((h) => h.days.includes(dow)), [habits, dow]);
   const doneCount = todays.filter((h) => day.done.includes(h.id)).length;
-  const { meetings } = useTodayMeetings(true);
+  const { meetings } = useTodayMeetings(showCalendar);
   const nowMs = Date.now();
   const nextIdx = meetings.findIndex((m) => m.start.getTime() >= nowMs);
   const allDone = todays.length > 0 && doneCount === todays.length && day.bigDone;
@@ -52,7 +53,7 @@ export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory,
         <View style={{ flexDirection: 'row', gap: space.xs }}>
           <RoundButton
             p={p}
-            icon={theme === 'auto' ? 'brightness-auto' : theme === 'light' ? 'light-mode' : 'dark-mode'}
+            icon={theme === 'auto' ? 'contrast' : theme === 'light' ? 'light-mode' : 'dark-mode'}
             label={`Theme: ${theme}. Tap to change`}
             onPress={onTheme}
           />
@@ -61,7 +62,7 @@ export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory,
         </View>
       </View>
 
-      {meetings.length > 0 && (
+      {showCalendar && meetings.length > 0 && (
         <Card p={p} tone="low" style={{ gap: space.xs, padding: space.sm }}>
           <View style={styles.rowBetween}>
             <T p={p} v="labelMd" color={p.onSurfaceVariant} style={{ paddingHorizontal: space.xs }}>

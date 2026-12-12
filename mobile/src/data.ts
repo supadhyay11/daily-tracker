@@ -1,13 +1,15 @@
 export type Habit = { id: string; name: string; days: number[]; time?: string; minutes?: number };
-
-// Starter habits, shown until onboarding lets people pick their own.
-export const starterHabits: Habit[] = [
-  { id: 'h1', name: 'Morning walk', days: [0, 1, 2, 3, 4, 5, 6], time: '7:45 AM', minutes: 20 },
-  { id: 'h2', name: 'Glass of water on waking', days: [0, 1, 2, 3, 4, 5, 6], time: '8:00 AM' },
-  { id: 'h3', name: 'Stretch & breathe', days: [0, 1, 2, 3, 4, 5, 6], minutes: 5 },
-  { id: 'h4', name: 'Read 10 pages', days: [0, 1, 2, 3, 4, 5, 6], time: '9:00 PM' },
-];
-
+export type Task = { id: string; title: string; date: string; done: boolean };
+export type Goal = { id: string; title: string; target: number; current: number; due?: string; habitId?: string };
+export type Journal = { id: string; date: string; title: string; body: string };
+export type Settings = {
+  onboarded: boolean;
+  morning: string;
+  evening: string;
+  habitReminders: boolean;
+  calendar: boolean;
+  plus: boolean;
+};
 export type DayState = {
   done: string[]; // habit ids completed
   mood?: number; // 0-4
@@ -17,5 +19,50 @@ export type DayState = {
   bigDone: boolean;
 };
 
+export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+export const WEEKDAYS = [1, 2, 3, 4, 5];
 export const emptyDay: DayState = { done: [], gratitude: '', water: 0, bigThing: '', bigDone: false };
 export const WATER_GOAL = 2000;
+export const defaultSettings: Settings = {
+  onboarded: false,
+  morning: '8:30 AM',
+  evening: '8:30 PM',
+  habitReminders: true,
+  calendar: true,
+  plus: false,
+};
+export const MORNING_OPTIONS = ['7:30 AM', '8:30 AM', '9:30 AM'];
+export const EVENING_OPTIONS = ['7:30 PM', '8:30 PM', '9:30 PM'];
+
+// Suggestions offered in onboarding (step 2).
+export const suggestedHabits: Habit[] = [
+  { id: 's1', name: 'Morning walk', days: WEEKDAYS, time: '7:45 AM', minutes: 20 },
+  { id: 's2', name: 'Read 10 pages', days: ALL_DAYS, time: '9:00 PM' },
+  { id: 's3', name: 'Stretch & breathe', days: [1, 3, 5], minutes: 5 },
+  { id: 's4', name: 'Glass of water on waking', days: ALL_DAYS, time: '8:00 AM' },
+  { id: 's5', name: 'Screen-free wind down', days: ALL_DAYS, time: '10:00 PM' },
+];
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+export const daysLabel = (days: number[]) => {
+  if (days.length === 7) return 'Daily';
+  if (days.length === 5 && WEEKDAYS.every((d) => days.includes(d))) return 'Mon–Fri';
+  const n = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  return [...days].sort().map((d) => n[d]).join(', ');
+};
+
+// Parse "8:30 AM" -> {h:8,m:30}
+export const parseTime = (t: string) => {
+  const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(t.trim());
+  if (!m) return null;
+  let h = parseInt(m[1], 10) % 12;
+  if (m[3].toUpperCase() === 'PM') h += 12;
+  return { h, m: parseInt(m[2], 10) };
+};
+
+export const keyToDate = (k: string) => {
+  const [y, m, d] = k.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
