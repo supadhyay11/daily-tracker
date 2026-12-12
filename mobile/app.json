@@ -10,28 +10,54 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.dayolabs.antly",
       "infoPlist": {
-        "NSCalendarsUsageDescription": "Antly shows today's meetings next to your habits. It only reads your calendar and never changes it."
+        "NSCalendarsUsageDescription": "Antly shows today's meetings next to your habits. It only reads your calendar and never changes it.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#3A43AD",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dayolabs.antly"
+      "package": "com.dayolabs.antly",
+      "versionCode": 1,
+      "permissions": [
+        "READ_CALENDAR",
+        "POST_NOTIFICATIONS",
+        "SCHEDULE_EXACT_ALARM"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "scheme": "antly",
     "plugins": [
-      "expo-calendar"
+      "expo-calendar",
+      [
+        "expo-notifications",
+        {
+          "color": "#4F46E5"
+        }
+      ]
     ],
     "experiments": {
       "baseUrl": "/daily-tracker/preview"
+    },
+    "description": "A calm daily tracker for habits, one big thing, mood and gratitude.",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAF8F5"
+    },
+    "extra": {
+      "eas": {}
     }
   }
 }
