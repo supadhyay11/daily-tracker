@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useCloud } from '../cloud';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Btn, Card, Chip, Icon, Label, T } from '../components/ui';
 import { Habit, MORNING_OPTIONS, EVENING_OPTIONS, daysLabel, suggestedHabits, uid } from '../data';
@@ -30,6 +32,7 @@ type Step = 'welcome' | 'habits' | 'times' | 'signin';
 
 export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
   const { setHabits, setSettings, settings } = useStore();
+  const cloud = useCloud();
   const [step, setStep] = useState<Step>('welcome');
   const [picked, setPicked] = useState<string[]>(['s1', 's2']);
   const [morning, setMorning] = useState(settings.morning);
@@ -123,7 +126,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Btn p={p} kind="secondary" label="Back" onPress={() => setStep('habits')} />
-          <Btn p={p} label="Start my day" onPress={() => setStep('signin')} style={{ flex: 1 }} />
+          <Btn p={p} label="Start my day" onPress={() => (cloud.mode === 'none' ? finish() : setStep('signin'))} style={{ flex: 1 }} />
         </View>
       </ScrollView>
     );
@@ -132,10 +135,13 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
 }
 
 export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; onBack?: () => void }) {
+  const cloud = useCloud();
   const soon = (name: string) => {
-    const msg = `${name} sign-in and sync across devices arrive in a later step. For now your data stays on this device.`;
-    if (Platform.OS === 'web') window.alert(msg); else Alert.alert('Coming soon', msg);
+    const msg = `${name} sign-in works in the phone app. Your data stays on this device in the web preview.`;
+    if (Platform.OS === 'web') window.alert(msg); else Alert.alert('Phone app only', msg);
   };
+  const preview = cloud.mode === 'preview';
+  const done = async (ok: Promise<boolean>) => { if (await ok) onSkip(); };
   return (
     <ScrollView contentContainerStyle={{ padding: space.md, paddingTop: space.lg, gap: space.md, flexGrow: 1 }}>
       {onBack ? <View style={{ alignItems: 'flex-start' }}><Pressable onPress={onBack}><T p={p} v="labelLg" color={p.onSurfaceVariant}>Back</T></Pressable></View> : null}
@@ -145,13 +151,30 @@ export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; 
       <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>Keep your days in sync</T>
       <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Sign in to back up your habits, mood log, and gratitude notes across devices.</T>
       <View style={{ flex: 1, minHeight: space.lg }} />
-      <Btn p={p} label="Continue with Apple" onPress={() => soon('Apple')} style={{ backgroundColor: p.dark ? '#F5F2ED' : '#1C1917' }} />
-      <Btn p={p} kind="secondary" label="Continue with Google" onPress={() => soon('Google')} />
-      <Btn p={p} kind="secondary" label="Continue with Facebook" onPress={() => soon('Facebook')} />
+      {preview ? (
+        <>
+          <Btn p={p} label="Continue with Apple" onPress={() => soon('Apple')} style={{ backgroundColor: p.dark ? '#F5F2ED' : '#1C1917' }} />
+          <Btn p={p} kind="secondary" label="Continue with Google" onPress={() => soon('Google')} />
+        </>
+      ) : (
+        <>
+          {cloud.appleOk && (
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={p.dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={24}
+              style={{ height: 48, width: '100%' }}
+              onPress={() => done(cloud.signInApple())}
+            />
+          )}
+          {cloud.googleOk && <Btn p={p} kind="secondary" label="Continue with Google" disabled={cloud.busy} onPress={() => done(cloud.signInGoogle())} />}
+        </>
+      )}
+      {cloud.error ? <T p={p} v="labelMd" color="#DC2626" style={{ textAlign: 'center' }}>{cloud.error}</T> : null}
       <Pressable onPress={onSkip} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
         <T p={p} v="labelLg" color={p.primary}>Continue without account</T>
       </Pressable>
-      <T p={p} v="labelSm" color={p.onSurfaceVariant} style={{ textAlign: 'center' }}>Your entries stay private on your device.</T>
+      <T p={p} v="labelSm" color={p.onSurfaceVariant} style={{ textAlign: 'center' }}>Your entries stay private on your device unless you sign in.</T>
     </ScrollView>
   );
 }

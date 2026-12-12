@@ -18,6 +18,8 @@ import { SettingsScreen } from './src/screens/Settings';
 import { Paywall } from './src/screens/Paywall';
 import { Onboarding, SignIn } from './src/screens/Onboarding';
 import { StoreProvider, useStore } from './src/store';
+import { CloudProvider, useCloud } from './src/cloud';
+import { initPurchases, onPlusChange, purchasesConfigured } from './src/purchases';
 import { scheduleReminders } from './src/notifications';
 import { space, usePalette } from './src/theme';
 
@@ -34,6 +36,7 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 
 function Shell() {
   const s = useStore();
+  const cloud = useCloud();
   const p = usePalette(s.theme);
   const [tab, setTab] = useState<Tab>('today');
   const [stack, setStack] = useState<Route[]>([{ n: 'tabs' }]);
@@ -44,6 +47,13 @@ function Shell() {
   useEffect(() => {
     if (s.ready && s.settings.onboarded) scheduleReminders(s.settings, s.habits);
   }, [s.ready, s.settings.onboarded, s.settings.morning, s.settings.evening, s.settings.habitReminders, s.habits]);
+
+  // Purchases follow the signed-in account; the entitlement keeps this device's Plus flag current.
+  useEffect(() => { initPurchases(cloud.user?.uid ?? null); }, [cloud.user?.uid]);
+  useEffect(() => {
+    if (!purchasesConfigured) return;
+    return onPlusChange((plus) => s.setSettings((x) => (x.plus === plus ? x : { ...x, plus })));
+  }, []);
 
   let body: React.ReactNode;
   if (!s.ready) body = <View style={{ flex: 1 }} />;
@@ -66,7 +76,7 @@ function Shell() {
               onHistory={() => push({ n: 'history' })} onSettings={() => push({ n: 'settings' })}
               onPlan={() => setTab('plan')} onWrapUp={() => push({ n: 'wrap' })} showCalendar={s.settings.calendar} name={s.settings.name} />
           )}
-          {tab === 'plan' && <PlanScreen p={p} />}
+          {tab === 'plan' && <PlanScreen p={p} onPaywall={() => push({ n: 'paywall' })} />}
           {tab === 'health' && (
             <HealthScreen p={p} onWrite={() => push({ n: 'journal', id: null })} onOpenEntry={(id) => push({ n: 'journal', id })}
               onInsights={() => push({ n: 'insights' })} onHistory={() => push({ n: 'history' })} />
@@ -101,7 +111,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <Shell />
+        <CloudProvider>
+          <Shell />
+        </CloudProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );

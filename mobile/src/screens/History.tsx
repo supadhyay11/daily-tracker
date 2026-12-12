@@ -6,7 +6,7 @@ import { useStore } from '../store';
 import { Palette, mood, space } from '../theme';
 
 export function HistoryScreen({ p, onBack, onInsights }: { p: Palette; onBack: () => void; onInsights: () => void }) {
-  const { days, habits, journal, settings } = useStore();
+  const { days, habits, journal, plus } = useStore();
   const now = new Date();
   const [cursor, setCursor] = useState(new Date(now.getFullYear(), now.getMonth(), 1));
   const [sel, setSel] = useState(dayKey());
@@ -20,7 +20,7 @@ export function HistoryScreen({ p, onBack, onInsights }: { p: Palette; onBack: (
   const done = sd ? habits.filter((h) => sd.done.includes(h.id)) : [];
   const jr = journal.filter((j) => j.date === sel);
   const selDate = (() => { const [a, b, c] = sel.split('-').map(Number); return new Date(a, b - 1, c); })();
-  const limited = !settings.plus && (now.getTime() - selDate.getTime()) / 86400000 > 30;
+  const limited = !plus && (now.getTime() - selDate.getTime()) / 86400000 > 30;
 
   return (
     <View style={{ flex: 1 }}>

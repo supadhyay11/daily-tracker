@@ -14,7 +14,7 @@ const past = (n: number) => {
 const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
 export function InsightsScreen({ p, onBack, onUpgrade }: { p: Palette; onBack: () => void; onUpgrade: () => void }) {
-  const { days, habits, settings } = useStore();
+  const { days, habits, plus } = useStore();
   const k30 = past(30);
   const withMood = k30.filter((k) => days[k]?.mood != null);
   const trend = withMood.map((k) => (days[k].mood as number) + 1);
@@ -37,8 +37,7 @@ export function InsightsScreen({ p, onBack, onUpgrade }: { p: Palette; onBack: (
 
   const W = 326, H = 100;
   const pts = trend.map((v, i) => [trend.length === 1 ? W / 2 : (i / (trend.length - 1)) * (W - 16) + 8, H - 10 - ((v - 1) / 4) * (H - 20)]);
-  const plus = settings.plus;
-
+  
   return (
     <View style={{ flex: 1 }}>
       <Header p={p} title="Insights" onBack={onBack} />

@@ -1,23 +1,42 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Btn, Card, Header, Icon, Label, T } from '../components/ui';
 import { useStore } from '../store';
+import { Plan, buyPlan, loadPlans, purchasesConfigured, restorePurchases } from '../purchases';
 import { Palette, space } from '../theme';
 
-type Plan = 'annual' | 'monthly' | 'lifetime';
+type PlanId = 'annual' | 'monthly' | 'lifetime';
 
 export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
   const { settings, setSettings } = useStore();
-  const [plan, setPlan] = useState<Plan>('annual');
+  const [plan, setPlan] = useState<PlanId>('annual');
+  const [real, setReal] = useState<Plan[]>([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (purchasesConfigured) loadPlans().then(setReal).catch(() => {}); }, []);
+  const price = (id: PlanId, fallback: string) => real.find((r) => r.id === id)?.price ?? fallback;
+  const say = (t: string, m: string) => (Platform.OS === 'web' ? window.alert(`${t}\n\n${m}`) : Alert.alert(t, m));
   const perks = ['Unlimited habits & goals', 'Full Insights & mood correlations', 'Complete history beyond 30 days'];
-  const buy = () => {
-    // Real purchases arrive with RevenueCat. This switches Plus on locally so the unlocked screens can be previewed.
-    setSettings((s) => ({ ...s, plus: true }));
-    const m = 'Preview only: no charge was made. Real purchases are connected before launch.';
-    if (Platform.OS === 'web') window.alert(m); else Alert.alert('Antly Plus (preview)', m);
+  const buy = async () => {
+    if (purchasesConfigured) {
+      const chosen = real.find((r) => r.id === plan);
+      if (!chosen) return say('Not available yet', 'Plans could not be loaded. Check your connection and try again.');
+      setBusy(true);
+      try { if (await buyPlan(chosen)) onClose(); }
+      catch { say('Purchase did not complete', 'You have not been charged. Please try again.'); }
+      finally { setBusy(false); }
+      return;
+    }
+    // Preview builds only: switch Plus on locally so the unlocked screens can be seen. No charge is made.
+    setSettings((st) => ({ ...st, plus: true }));
+    say('Antly Plus (preview)', 'Preview only: no charge was made. Real purchases are active in the store build.');
     onClose();
   };
-  const Opt = ({ id, title, sub, price, badge }: { id: Plan; title: string; sub: string; price: string; badge?: string }) => {
+  const restore = async () => {
+    if (!purchasesConfigured) return say('Restore purchases', 'Nothing to restore in the preview.');
+    try { const had = await restorePurchases(); say(had ? 'Restored' : 'Nothing to restore', had ? 'Antly Plus is active on this device.' : 'No earlier purchase was found for this account.'); if (had) onClose(); }
+    catch { say('Could not restore', 'Please try again.'); }
+  };
+  const Opt = ({ id, title, sub, price, badge }: { id: PlanId; title: string; sub: string; price: string; badge?: string }) => {
     const on = plan === id;
     return (
       <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={`${title} ${price}`} onPress={() => setPlan(id)}>
@@ -47,13 +66,13 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
             </View>
           ))}
         </Card>
-        <Opt id="annual" title="Annual" badge="7-day free trial" sub="$2.50 / month, billed yearly" price="$29.99/yr" />
-        <Opt id="monthly" title="Monthly" sub="Flexible month-to-month" price="$3.99/mo" />
-        <Opt id="lifetime" title="Lifetime" sub="Pay once, yours forever" price="$59.99" />
-        <Btn p={p} label={settings.plus ? 'You have Antly Plus (preview)' : plan === 'annual' ? 'Start 7-day free trial' : 'Continue'} onPress={buy} disabled={settings.plus} />
+        <Opt id="annual" title="Annual" badge="7-day free trial" sub="$2.50 / month, billed yearly" price={price('annual', '$29.99/yr')} />
+        <Opt id="monthly" title="Monthly" sub="Flexible month-to-month" price={price('monthly', '$3.99/mo')} />
+        <Opt id="lifetime" title="Lifetime" sub="Pay once, yours forever" price={price('lifetime', '$59.99')} />
+        <Btn p={p} label={settings.plus ? (purchasesConfigured ? 'You have Antly Plus' : 'You have Antly Plus (preview)') : plan === 'annual' ? 'Start 7-day free trial' : 'Continue'} onPress={buy} disabled={settings.plus || busy} />
         <T p={p} v="labelMd" color={p.onSurfaceVariant} style={{ textAlign: 'center' }}>Cancel anytime · No charge today</T>
-        <Pressable onPress={() => {}} style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}><T p={p} v="labelMd" color={p.primary}>Restore purchases</T></Pressable>
-        {settings.plus ? <Btn p={p} kind="quiet" label="Turn off Plus preview" onPress={() => setSettings((s) => ({ ...s, plus: false }))} /> : null}
+        <Pressable onPress={restore} accessibilityRole="button" style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}><T p={p} v="labelMd" color={p.primary}>Restore purchases</T></Pressable>
+        {settings.plus && !purchasesConfigured ? <Btn p={p} kind="quiet" label="Turn off Plus preview" onPress={() => setSettings((s) => ({ ...s, plus: false }))} /> : null}
       </ScrollView>
     </View>
   );

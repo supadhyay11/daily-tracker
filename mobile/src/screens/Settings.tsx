@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
 import { Btn, Card, Chip, Field, Header, Icon, IconName, Label, Sheet, T } from '../components/ui';
 import { dayKey } from '../storage';
+import { useCloud } from '../cloud';
+import { paywallEnabled } from '../features';
 import { EVENING_OPTIONS, MORNING_OPTIONS } from '../data';
 import { sampleDays } from '../sample';
 import { useStore } from '../store';
@@ -14,6 +16,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
   p: Palette; onBack: () => void; onPaywall: () => void; onSignIn: () => void; onDeleted: () => void;
 }) {
   const s = useStore();
+  const cloud = useCloud();
   const { settings, setSettings, theme, setTheme } = s;
   const [confirm, setConfirm] = useState(false);
   const [editName, setEditName] = useState(false);
@@ -60,7 +63,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
             <T p={p} v="headlineLg" color={p.onPrimaryContainer} style={{ fontSize: 30 }}>{initial}</T>
           </View>
           <T p={p} v="headlineMd">{settings.name.trim() || 'Add your name'}</T>
-          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{settings.plus ? 'Antly Plus (preview)' : 'Free plan'} · Not signed in</T>
+          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{paywallEnabled ? (s.plus ? 'Antly Plus' : 'Free plan') : 'Antly'} · {cloud.user ? (cloud.user.email ?? 'Signed in') : 'Not signed in'}</T>
           <Chip p={p} label={settings.name.trim() ? 'Edit name' : 'Add name'} on onPress={() => { setDraft(settings.name); setEditName(true); }} />
         </Card>
 
@@ -77,10 +80,17 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
         </Card>
 
         <Card p={p}>
-          <Row label="Account" right={<Pressable onPress={onSignIn}><T p={p} v="labelMd" color={p.primary}>Sign in</T></Pressable>} />
-          <Div />
-          <Row label="Subscription" onPress={onPaywall}
-            right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{settings.plus ? 'Antly Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
+          {cloud.mode !== 'none' && (
+            <Row label="Account"
+              right={cloud.user
+                ? <T p={p} v="labelMd" color={p.onSurfaceVariant}>{cloud.syncing ? 'Syncing…' : 'Synced'}</T>
+                : <Pressable onPress={onSignIn}><T p={p} v="labelMd" color={p.primary}>Sign in</T></Pressable>} />
+          )}
+          {cloud.mode !== 'none' && paywallEnabled && <Div />}
+          {paywallEnabled && (
+            <Row label="Subscription" onPress={onPaywall}
+              right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{s.plus ? 'Antly Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
+          )}
         </Card>
 
         <Card p={p}>
@@ -113,7 +123,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
           <Row label="Delete all my data" icon="delete-outline" danger onPress={() => setConfirm(true)} />
         </Card>
 
-        <Btn p={p} kind="secondary" label="Sign out" onPress={() => say('Not signed in', 'You are using Antly without an account.')} />
+        {cloud.user ? <Btn p={p} kind="secondary" label="Sign out" onPress={async () => { await cloud.signOut(); say('Signed out', 'Your data stays on this device. Sign in again to keep syncing.'); }} /> : null}
 
         <Card p={p} tone="low" style={{ gap: space.xs }}>
           <Label p={p}>Preview tools</Label>
@@ -136,14 +146,18 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <T p={p} v="headlineMd">Delete all your data?</T>
-            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>This permanently removes your habits, mood logs, gratitude lines, and journal entries. This cannot be undone.</T>
+            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>This permanently removes your habits, mood logs, gratitude lines, and journal entries from this device and, if you are signed in, from the cloud along with your account. This cannot be undone.</T>
           </View>
         </View>
         <Card p={p} tone="low" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space.sm }}>
           <T p={p} v="bodyMd">Want a copy first?</T>
           <Chip p={p} label="Export data" on onPress={exportIt} />
         </Card>
-        <Btn p={p} kind="danger" label="Delete everything" onPress={async () => { await s.deleteAll(); setConfirm(false); onDeleted(); }} />
+        {cloud.error ? <T p={p} v="labelMd" color="#DC2626">{cloud.error}</T> : null}
+        <Btn p={p} kind="danger" label="Delete everything" disabled={cloud.busy} onPress={async () => {
+          if (cloud.user && !(await cloud.deleteAccount())) return;
+          await s.deleteAll(); setConfirm(false); onDeleted();
+        }} />
         <Btn p={p} kind="quiet" label="Keep my data" onPress={() => setConfirm(false)} />
       </Sheet>
     </View>

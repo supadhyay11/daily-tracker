@@ -4,12 +4,15 @@ import { Btn, Card, Chip, DayDot, Field, Icon, Label, Pill, RoundButton, Seg, Sh
 import { DAY_LETTERS, Goal, Habit, Task, ALL_DAYS, daysLabel, keyToDate, uid } from '../data';
 import { dayKey } from '../storage';
 import { useStore } from '../store';
+import { FREE_HABIT_LIMIT } from '../features';
 import { Palette, radius, space } from '../theme';
 
 type Tab = 'habits' | 'tasks' | 'goals';
 const TIMES = ['', '7:00 AM', '7:45 AM', '8:00 AM', '12:00 PM', '6:00 PM', '9:00 PM', '10:00 PM'];
 
-export function PlanScreen({ p }: { p: Palette }) {
+export function PlanScreen({ p, onPaywall }: { p: Palette; onPaywall: () => void }) {
+  const { habits, plus } = useStore();
+  const [limit, setLimit] = useState(false);
   const [tab, setTab] = useState<Tab>('habits');
   const [sheet, setSheet] = useState<null | 'habit' | 'goal'>(null);
   const [editing, setEditing] = useState<Habit | null>(null);
@@ -17,7 +20,7 @@ export function PlanScreen({ p }: { p: Palette }) {
   const [taskFocus, setTaskFocus] = useState(0);
 
   const onAdd = () => {
-    if (tab === 'habits') { setEditing(null); setSheet('habit'); }
+    if (tab === 'habits') { if (!plus && habits.length >= FREE_HABIT_LIMIT) return setLimit(true); setEditing(null); setSheet('habit'); }
     else if (tab === 'goals') setSheet('goal');
     else setTaskFocus((n) => n + 1);
   };
@@ -39,6 +42,11 @@ export function PlanScreen({ p }: { p: Palette }) {
       {tab === 'goals' && <GoalsTab p={p} />}
       <HabitSheet p={p} visible={sheet === 'habit'} habit={editing} onClose={() => setSheet(null)} />
       <GoalSheet p={p} visible={sheet === 'goal'} onClose={() => setSheet(null)} />
+      <Sheet p={p} visible={limit} onClose={() => setLimit(false)} title="You have 5 habits">
+        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>The free plan includes up to 5 habits. Antly Plus unlocks unlimited habits, full insights and history beyond 30 days.</T>
+        <Btn p={p} label="See Antly Plus" onPress={() => { setLimit(false); onPaywall(); }} />
+        <Btn p={p} kind="quiet" label="Not now" onPress={() => setLimit(false)} />
+      </Sheet>
     </ScrollView>
   );
 }
