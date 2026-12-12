@@ -29,6 +29,9 @@
     "scheme": "antly",
     "plugins": [
       "expo-calendar"
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/daily-tracker/preview"
+    }
   }
 }
