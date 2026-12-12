@@ -64,7 +64,7 @@ function Shell() {
             <TodayScreen p={p} habits={s.habits} day={s.today} setDay={s.setToday} theme={s.theme}
               onTheme={() => s.setTheme(s.theme === 'auto' ? 'light' : s.theme === 'light' ? 'dark' : 'auto')}
               onHistory={() => push({ n: 'history' })} onSettings={() => push({ n: 'settings' })}
-              onPlan={() => setTab('plan')} onWrapUp={() => push({ n: 'wrap' })} showCalendar={s.settings.calendar} />
+              onPlan={() => setTab('plan')} onWrapUp={() => push({ n: 'wrap' })} showCalendar={s.settings.calendar} name={s.settings.name} />
           )}
           {tab === 'plan' && <PlanScreen p={p} />}
           {tab === 'health' && (

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
-import { Btn, Card, Chip, Header, Icon, IconName, Label, Sheet, T } from '../components/ui';
+import { Btn, Card, Chip, Field, Header, Icon, IconName, Label, Sheet, T } from '../components/ui';
+import { dayKey } from '../storage';
 import { EVENING_OPTIONS, MORNING_OPTIONS } from '../data';
 import { sampleDays } from '../sample';
 import { useStore } from '../store';
@@ -15,6 +16,17 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
   const s = useStore();
   const { settings, setSettings, theme, setTheme } = s;
   const [confirm, setConfirm] = useState(false);
+  const [editName, setEditName] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  // Quiet summary, no streaks.
+  const dayKeys = Object.keys(s.days);
+  const used = dayKeys.filter((k) => { const d = s.days[k]; return d.done.length || d.mood != null || d.gratitude.trim() || d.water; }).length;
+  const monthPrefix = dayKey().slice(0, 7);
+  const monthDone = dayKeys.filter((k) => k.startsWith(monthPrefix)).reduce((n, k) => n + s.days[k].done.length, 0);
+  const moods = dayKeys.filter((k) => s.days[k].mood != null).sort().slice(-30).map((k) => (s.days[k].mood as number) + 1);
+  const avgMood = moods.length ? (moods.reduce((a, b) => a + b, 0) / moods.length).toFixed(1) : '–';
+  const initial = (settings.name.trim()[0] || 'A').toUpperCase();
 
   const exportIt = async () => {
     const data = s.exportData();
@@ -41,8 +53,29 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header p={p} title="Settings" onBack={onBack} />
+      <Header p={p} title="Profile" onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 60, gap: space.md }}>
+        <Card p={p} style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center' }}>
+            <T p={p} v="headlineLg" color={p.onPrimaryContainer} style={{ fontSize: 30 }}>{initial}</T>
+          </View>
+          <T p={p} v="headlineMd">{settings.name.trim() || 'Add your name'}</T>
+          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{settings.plus ? 'Antly Plus (preview)' : 'Free plan'} · Not signed in</T>
+          <Chip p={p} label={settings.name.trim() ? 'Edit name' : 'Add name'} on onPress={() => { setDraft(settings.name); setEditName(true); }} />
+        </Card>
+
+        <Card p={p}>
+          <Label p={p}>Your rhythm</Label>
+          <View style={{ flexDirection: 'row', paddingTop: space.sm }}>
+            {[{ v: String(used), l: 'Days logged' }, { v: String(monthDone), l: 'Habits this month' }, { v: avgMood, l: 'Avg mood' }].map((x) => (
+              <View key={x.l} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                <T p={p} v="headlineMd" color={p.primary}>{x.v}</T>
+                <T p={p} v="labelSm" color={p.onSurfaceVariant}>{x.l}</T>
+              </View>
+            ))}
+          </View>
+        </Card>
+
         <Card p={p}>
           <Row label="Account" right={<Pressable onPress={onSignIn}><T p={p} v="labelMd" color={p.primary}>Sign in</T></Pressable>} />
           <Div />
@@ -90,6 +123,11 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
           }} />
         </Card>
       </ScrollView>
+
+      <Sheet p={p} visible={editName} onClose={() => setEditName(false)} title="Your name">
+        <Field p={p} value={draft} onChangeText={setDraft} placeholder="Shail" autoFocus />
+        <Btn p={p} label="Save" onPress={() => { setSettings((x) => ({ ...x, name: draft.trim() })); setEditName(false); }} />
+      </Sheet>
 
       <Sheet p={p} visible={confirm} onClose={() => setConfirm(false)}>
         <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>

@@ -3,6 +3,7 @@ export type Task = { id: string; title: string; date: string; done: boolean };
 export type Goal = { id: string; title: string; target: number; current: number; due?: string; habitId?: string };
 export type Journal = { id: string; date: string; title: string; body: string };
 export type Settings = {
+  name: string;
   onboarded: boolean;
   morning: string;
   evening: string;
@@ -24,6 +25,7 @@ export const WEEKDAYS = [1, 2, 3, 4, 5];
 export const emptyDay: DayState = { done: [], gratitude: '', water: 0, bigThing: '', bigDone: false };
 export const WATER_GOAL = 2000;
 export const defaultSettings: Settings = {
+  name: '',
   onboarded: false,
   morning: '8:30 AM',
   evening: '8:30 PM',

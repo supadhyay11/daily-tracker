@@ -17,6 +17,7 @@ type Props = {
   onPlan: () => void;
   onWrapUp: () => void;
   showCalendar?: boolean;
+  name?: string;
 };
 
 const greeting = () => {
@@ -24,7 +25,7 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 };
 
-export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory, onSettings, onPlan, onWrapUp, showCalendar = true }: Props) {
+export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory, onSettings, onPlan, onWrapUp, showCalendar = true, name }: Props) {
   const today = new Date();
   const dow = today.getDay();
   const todays = useMemo(() => habits.filter((h) => h.days.includes(dow)), [habits, dow]);
@@ -48,7 +49,7 @@ export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory,
       <View style={styles.header}>
         <View style={{ flex: 1, gap: space.xs }}>
           <T p={p} v="labelMd" color={p.onSurfaceVariant}>{dateLabel}</T>
-          <T p={p} v="headlineLg">{greeting()}</T>
+          <T p={p} v="headlineLg">{name ? `${greeting()}, ${name}` : greeting()}</T>
         </View>
         <View style={{ flexDirection: 'row', gap: space.xs }}>
           <RoundButton
@@ -58,7 +59,7 @@ export function TodayScreen({ p, habits, day, setDay, theme, onTheme, onHistory,
             onPress={onTheme}
           />
           <RoundButton p={p} icon="calendar-today" label="History" onPress={onHistory} />
-          <RoundButton p={p} icon="settings" label="Settings" onPress={onSettings} />
+          <RoundButton p={p} icon="person" label="Profile" onPress={onSettings} />
         </View>
       </View>
 

@@ -35,7 +35,8 @@ const KEYS = ['theme', 'settings', 'habits', 'tasks', 'goals', 'journal', 'days'
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme, r0] = useStored<ThemePref>('theme', 'auto');
-  const [settings, setSettings, r1] = useStored<Settings>('settings', defaultSettings);
+  const [rawSettings, setSettings, r1] = useStored<Settings>('settings', defaultSettings);
+  const settings = useMemo(() => ({ ...defaultSettings, ...rawSettings }), [rawSettings]);
   const [habits, setHabits, r2] = useStored<Habit[]>('habits', []);
   const [tasks, setTasks, r3] = useStored<Task[]>('tasks', []);
   const [goals, setGoals, r4] = useStored<Goal[]>('goals', []);
