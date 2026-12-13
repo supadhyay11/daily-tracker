@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Antly">
+<meta name="apple-mobile-web-app-title" content="Antwise">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f4f5fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1020" media="(prefers-color-scheme: dark)">
-<title>Antly</title>
+<title>Antwise</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -24,7 +24,7 @@
   try { var t = localStorage.getItem('trackerTheme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
 </script>
 <style>
-/* Antly. Warm minimalist, indigo palette: single phone-width column, tonal layers, indigo for completion, amber for priority, mint for nutrition. */
+/* Antwise. Warm minimalist, indigo palette: single phone-width column, tonal layers, indigo for completion, amber for priority, mint for nutrition. */
 :root{
   color-scheme:light;
   --bg:#f4f5fc; --card:#ffffff; --wash:#eceefa; --wash2:#e3e6f6; --line:#dfe2f3;
@@ -341,7 +341,7 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><img class="logo" src="icon.svg" alt="" width="36" height="36">Antly</div>
+    <div class="brand"><img class="logo" src="icon.svg" alt="" width="36" height="36">Antwise</div>
     <div style="display:flex;align-items:center;gap:8px">
       <button class="syncbtn off" id="syncBtn" aria-label="Sync and settings"><span class="ms s18" id="syncIc">cloud_off</span><span id="syncTx">Local</span></button>
       <button class="avatar" id="avatarBtn" aria-label="Account and settings">A</button>
@@ -416,7 +416,7 @@ video.cam{width:100%;border-radius:20px;background:var(--wash2);aspect-ratio:4/3
 
 <div class="sheet" id="shWelcome" role="dialog" aria-label="Welcome"><div class="in">
   <div class="grab"></div>
-  <div><div class="eyebrow" style="color:var(--sage)">Welcome</div><h2 class="h-xl" style="font-size:26px;margin-top:4px">Let’s set up your day</h2><p class="muted" style="margin-top:6px">Antly keeps your habits, tasks, goals and health in one place. Pick a few habits to start with. You can change everything later.</p></div>
+  <div><div class="eyebrow" style="color:var(--sage)">Welcome</div><h2 class="h-xl" style="font-size:26px;margin-top:4px">Let’s set up your day</h2><p class="muted" style="margin-top:6px">Antwise keeps your habits, tasks, goals and health in one place. Pick a few habits to start with. You can change everything later.</p></div>
   <div id="welChips" class="chips2"></div>
   <button class="btn" data-act="wel-go">Get started</button>
   <button class="link" style="align-self:center" data-act="wel-skip">Skip, I’ll start from scratch</button>
@@ -615,7 +615,7 @@ function scheduleReminders(){
   REM.timers.forEach(clearTimeout);REM.timers=[];
   var list=reminderList(),LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
   if(LN){
-    // Native app: the phone fires these even when Antly is closed. Repeats daily, or weekly for habits on chosen days.
+    // Native app: the phone fires these even when Antwise is closed. Repeats daily, or weekly for habits on chosen days.
     var notes=[];
     list.forEach(function(r){var p=r.t.split(':'),hr=+p[0],mn=+p[1];
       if(r.days.length===7)notes.push({id:nid(r.key),title:r.title,body:r.body,schedule:{on:{hour:hr,minute:mn},allowWhileIdle:true}});
@@ -891,7 +891,7 @@ function rSync(){
   h+='<div><div class="eyebrow" style="margin-bottom:8px">Reminders</div><div class="card sm" style="display:flex;flex-direction:column;gap:12px">';
   [['m','Morning plan','Ask for your one big thing'],['e','Evening check-in','Mood and wrap-up']].forEach(function(x){var c=rc[x[0]];h+='<div class="remrow"><label class="chk" style="flex:1"><input type="checkbox" data-rem="'+x[0]+'" '+(c.on?'checked':'')+'><span><b>'+x[1]+'</b><br><span class="muted" style="font-size:12.5px">'+x[2]+'</span></span></label><input type="time" data-remt="'+x[0]+'" value="'+c.t+'" aria-label="'+x[1]+' time"></div>'});
   h+='<label class="chk"><input type="checkbox" data-rem="h" '+(rc.h?'checked':'')+'><span><b>Habit reminders</b><br><span class="muted" style="font-size:12.5px">At the time you set on each habit</span></span></label>';
-  if(!native)h+='<p class="muted" style="font-size:12.5px">'+(perm==='granted'?'Reminders appear while Antly is open in your browser. Closed-app reminders arrive with the iPhone and Android apps.':perm==='unsupported'?'This browser cannot show notifications. Reminders appear in the app while it is open. Closed-app reminders arrive with the iPhone and Android apps.':'Reminders appear while Antly is open. Closed-app reminders arrive with the iPhone and Android apps.')+'</p>'+(perm==='default'?'<button class="btn ghost sm" data-act="rem-perm">Allow browser notifications</button>':perm==='denied'?'<p class="muted" style="font-size:12.5px">Notifications are blocked in your browser settings.</p>':'');
+  if(!native)h+='<p class="muted" style="font-size:12.5px">'+(perm==='granted'?'Reminders appear while Antwise is open in your browser. Closed-app reminders arrive with the iPhone and Android apps.':perm==='unsupported'?'This browser cannot show notifications. Reminders appear in the app while it is open. Closed-app reminders arrive with the iPhone and Android apps.':'Reminders appear while Antwise is open. Closed-app reminders arrive with the iPhone and Android apps.')+'</p>'+(perm==='default'?'<button class="btn ghost sm" data-act="rem-perm">Allow browser notifications</button>':perm==='denied'?'<p class="muted" style="font-size:12.5px">Notifications are blocked in your browser settings.</p>':'');
   h+='</div></div>';
   var tp=themePref();
   h+='<div><div class="eyebrow" style="margin-bottom:8px">Theme</div><div class="seg theme-seg">'+['auto','light','dark'].map(function(t){return '<button data-act="theme" data-v="'+t+'" aria-pressed="'+(tp===t)+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'</button>'}).join('')+'</div></div>';
@@ -999,7 +999,7 @@ document.addEventListener('click',function(e){
     case 'theme':applyTheme(v);break;
     case 'export':
       var blob=new Blob([JSON.stringify(getState(),null,2)],{type:'application/json'}),an=document.createElement('a');
-      an.href=URL.createObjectURL(blob);an.download='antly-'+todayKey()+'.json';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(an.href)},1000);break;
+      an.href=URL.createObjectURL(blob);an.download='antwise-'+todayKey()+'.json';document.body.appendChild(an);an.click();an.remove();setTimeout(function(){URL.revokeObjectURL(an.href)},1000);break;
     case 'import':$('#importFile').click();break;
   }
 });
@@ -1016,7 +1016,7 @@ document.addEventListener('change',function(e){
     r.onload=function(){
       try{var data=JSON.parse(r.result);if(!data||typeof data!=='object')throw new Error('bad');
         applyState(mergeState(getState(),data));KEYS.forEach(function(k){save(k)});toast('Imported');
-      }catch(err){toast('That file is not a valid Antly or Daily Tracker export')}
+      }catch(err){toast('That file is not a valid Antwise or Daily Tracker export')}
       t.value='';
     };r.readAsText(f);
   }

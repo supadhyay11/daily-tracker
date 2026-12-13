@@ -57,7 +57,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         </View>
         <Art p={p} />
         <View style={{ gap: space.sm }}>
-          <T p={p} v="labelMd" color={p.primary}>Antly</T>
+          <T p={p} v="labelMd" color={p.primary}>Antwise</T>
           <T p={p} v="headlineLg" style={{ fontSize: 30, lineHeight: 36 }}>Your whole day in two minutes</T>
           <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Habits, one big task, mood, and gratitude in a quiet space. No streaks, no noise, just a gentle rhythm.</T>
         </View>

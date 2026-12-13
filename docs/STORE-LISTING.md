@@ -1,6 +1,6 @@
-# Antly store listing (draft)
+# Antwise store listing (draft)
 
-**Name:** Antly: Daily Habit Tracker
+**Name:** Antwise: Daily Habit Tracker
 **Subtitle (iOS, 30 chars):** Habits, mood, one big thing
 **Category:** Health & Fitness (secondary: Productivity)
 **Age rating:** 4+ (no objectionable content)
@@ -9,7 +9,7 @@
 Your whole day in two minutes: habits, one big thing, mood and gratitude.
 
 ## Full description
-Antly is a calm, lightweight daily tracker. Check in with your day in about two minutes.
+Antwise is a calm, lightweight daily tracker. Check in with your day in about two minutes.
 
 - One big thing: pick the single task that matters most today.
 - Habits: choose weekdays and a gentle reminder time for each.
@@ -20,7 +20,7 @@ Antly is a calm, lightweight daily tracker. Check in with your day in about two 
 
 No ads. No streak shaming. Export or delete your data any time.
 
-Antly Plus (optional) unlocks unlimited habits, full insights and history beyond 30 days.
+Antwise Plus (optional) unlocks unlimited habits, full insights and history beyond 30 days.
 
 ## Keywords (iOS, 100 chars)
 habit tracker,mood,gratitude,journal,daily planner,to-do,wellbeing,routine,reflection

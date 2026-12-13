@@ -76,7 +76,7 @@ export function HistoryScreen({ p, onBack, onInsights }: { p: Palette; onBack: (
             )}
           </View>
           {limited ? (
-            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>History beyond 30 days is part of Antly Plus.</T>
+            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>History beyond 30 days is part of Antwise Plus.</T>
           ) : !sd && jr.length === 0 ? (
             <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Nothing logged for this day.</T>
           ) : (

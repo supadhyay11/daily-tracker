@@ -28,12 +28,12 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
     }
     // Preview builds only: switch Plus on locally so the unlocked screens can be seen. No charge is made.
     setSettings((st) => ({ ...st, plus: true }));
-    say('Antly Plus (preview)', 'Preview only: no charge was made. Real purchases are active in the store build.');
+    say('Antwise Plus (preview)', 'Preview only: no charge was made. Real purchases are active in the store build.');
     onClose();
   };
   const restore = async () => {
     if (!purchasesConfigured) return say('Restore purchases', 'Nothing to restore in the preview.');
-    try { const had = await restorePurchases(); say(had ? 'Restored' : 'Nothing to restore', had ? 'Antly Plus is active on this device.' : 'No earlier purchase was found for this account.'); if (had) onClose(); }
+    try { const had = await restorePurchases(); say(had ? 'Restored' : 'Nothing to restore', had ? 'Antwise Plus is active on this device.' : 'No earlier purchase was found for this account.'); if (had) onClose(); }
     catch { say('Could not restore', 'Please try again.'); }
   };
   const Opt = ({ id, title, sub, price, badge }: { id: PlanId; title: string; sub: string; price: string; badge?: string }) => {
@@ -55,7 +55,7 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
   };
   return (
     <View style={{ flex: 1 }}>
-      <Header p={p} onBack={onClose} backIcon="close" title="Antly Plus" />
+      <Header p={p} onBack={onClose} backIcon="close" title="Antwise Plus" />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 40, gap: space.md }}>
         <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>A calmer view of your patterns</T>
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Support an independent app with zero ads and full privacy.</T>
@@ -69,7 +69,7 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
         <Opt id="annual" title="Annual" badge="7-day free trial" sub="$2.50 / month, billed yearly" price={price('annual', '$29.99/yr')} />
         <Opt id="monthly" title="Monthly" sub="Flexible month-to-month" price={price('monthly', '$3.99/mo')} />
         <Opt id="lifetime" title="Lifetime" sub="Pay once, yours forever" price={price('lifetime', '$59.99')} />
-        <Btn p={p} label={settings.plus ? (purchasesConfigured ? 'You have Antly Plus' : 'You have Antly Plus (preview)') : plan === 'annual' ? 'Start 7-day free trial' : 'Continue'} onPress={buy} disabled={settings.plus || busy} />
+        <Btn p={p} label={settings.plus ? (purchasesConfigured ? 'You have Antwise Plus' : 'You have Antwise Plus (preview)') : plan === 'annual' ? 'Start 7-day free trial' : 'Continue'} onPress={buy} disabled={settings.plus || busy} />
         <T p={p} v="labelMd" color={p.onSurfaceVariant} style={{ textAlign: 'center' }}>Cancel anytime · No charge today</T>
         <Pressable onPress={restore} accessibilityRole="button" style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}><T p={p} v="labelMd" color={p.primary}>Restore purchases</T></Pressable>
         {settings.plus && !purchasesConfigured ? <Btn p={p} kind="quiet" label="Turn off Plus preview" onPress={() => setSettings((s) => ({ ...s, plus: false }))} /> : null}

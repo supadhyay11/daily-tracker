@@ -48,8 +48,8 @@ export function InsightsScreen({ p, onBack, onUpgrade }: { p: Palette; onBack: (
               <Icon name="lock" size={18} color={p.primary} />
               <T p={p} v="titleMd" color={p.onPrimaryContainer}>Free preview</T>
             </View>
-            <T p={p} v="bodyMd" color={p.onPrimaryContainer}>The mood trend is free. "What's working" and the full habit view are part of Antly Plus.</T>
-            <Btn p={p} label="See Antly Plus" onPress={onUpgrade} />
+            <T p={p} v="bodyMd" color={p.onPrimaryContainer}>The mood trend is free. "What's working" and the full habit view are part of Antwise Plus.</T>
+            <Btn p={p} label="See Antwise Plus" onPress={onUpgrade} />
           </Card>
         )}
 

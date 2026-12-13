@@ -43,8 +43,8 @@ export function PlanScreen({ p, onPaywall }: { p: Palette; onPaywall: () => void
       <HabitSheet p={p} visible={sheet === 'habit'} habit={editing} onClose={() => setSheet(null)} />
       <GoalSheet p={p} visible={sheet === 'goal'} onClose={() => setSheet(null)} />
       <Sheet p={p} visible={limit} onClose={() => setLimit(false)} title="You have 5 habits">
-        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>The free plan includes up to 5 habits. Antly Plus unlocks unlimited habits, full insights and history beyond 30 days.</T>
-        <Btn p={p} label="See Antly Plus" onPress={() => { setLimit(false); onPaywall(); }} />
+        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>The free plan includes up to 5 habits. Antwise Plus unlocks unlimited habits, full insights and history beyond 30 days.</T>
+        <Btn p={p} label="See Antwise Plus" onPress={() => { setLimit(false); onPaywall(); }} />
         <Btn p={p} kind="quiet" label="Not now" onPress={() => setLimit(false)} />
       </Sheet>
     </ScrollView>

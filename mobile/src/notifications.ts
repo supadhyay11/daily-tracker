@@ -21,8 +21,8 @@ export async function scheduleReminders(settings: Settings, habits: Habit[]) {
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: t.h, minute: t.m },
       });
     };
-    await daily(settings.morning, 'Antly', 'Good morning. Pick your one big thing for today.');
-    await daily(settings.evening, 'Antly', 'Ready for a 60-second wrap-up? Log today\'s mood and one gratitude line.');
+    await daily(settings.morning, 'Antwise', 'Good morning. Pick your one big thing for today.');
+    await daily(settings.evening, 'Antwise', 'Ready for a 60-second wrap-up? Log today\'s mood and one gratitude line.');
     if (settings.habitReminders) {
       for (const h of habits) {
         const t = h.time ? parseTime(h.time) : null;
@@ -30,7 +30,7 @@ export async function scheduleReminders(settings: Settings, habits: Habit[]) {
         // One notification per chosen weekday. Expo weekdays: 1 = Sunday ... 7 = Saturday.
         for (const d of h.days) {
           await Notifications.scheduleNotificationAsync({
-            content: { title: h.name, body: 'A gentle nudge from Antly.' },
+            content: { title: h.name, body: 'A gentle nudge from Antwise.' },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: d + 1, hour: t.h, minute: t.m },
           });
         }

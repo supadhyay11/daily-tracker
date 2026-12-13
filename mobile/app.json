@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Antly",
-    "slug": "antly",
+    "name": "Antwise",
+    "slug": "antwise",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.dayolabs.antly",
+      "bundleIdentifier": "com.dayolabs.antwise",
       "infoPlist": {
-        "NSCalendarsUsageDescription": "Antly shows today's meetings next to your habits. It only reads your calendar and never changes it.",
+        "NSCalendarsUsageDescription": "Antwise shows today's meetings next to your habits. It only reads your calendar and never changes it.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "buildNumber": "1",
@@ -26,7 +26,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.dayolabs.antly",
+      "package": "com.dayolabs.antwise",
       "versionCode": 1,
       "permissions": [
         "READ_CALENDAR",
@@ -37,7 +37,7 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "antly",
+    "scheme": "antwise",
     "plugins": [
       "expo-calendar",
       [

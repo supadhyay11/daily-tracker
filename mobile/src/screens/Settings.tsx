@@ -36,8 +36,8 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
     try {
       if (Platform.OS === 'web') {
         const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-        const a = document.createElement('a'); a.href = url; a.download = 'antly-export.json'; a.click();
-      } else await Share.share({ message: data, title: 'Antly export' });
+        const a = document.createElement('a'); a.href = url; a.download = 'antwise-export.json'; a.click();
+      } else await Share.share({ message: data, title: 'Antwise export' });
     } catch {}
   };
 
@@ -63,7 +63,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
             <T p={p} v="headlineLg" color={p.onPrimaryContainer} style={{ fontSize: 30 }}>{initial}</T>
           </View>
           <T p={p} v="headlineMd">{settings.name.trim() || 'Add your name'}</T>
-          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{paywallEnabled ? (s.plus ? 'Antly Plus' : 'Free plan') : 'Antly'} · {cloud.user ? (cloud.user.email ?? 'Signed in') : 'Not signed in'}</T>
+          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{paywallEnabled ? (s.plus ? 'Antwise Plus' : 'Free plan') : 'Antwise'} · {cloud.user ? (cloud.user.email ?? 'Signed in') : 'Not signed in'}</T>
           <Chip p={p} label={settings.name.trim() ? 'Edit name' : 'Add name'} on onPress={() => { setDraft(settings.name); setEditName(true); }} />
         </Card>
 
@@ -89,7 +89,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
           {cloud.mode !== 'none' && paywallEnabled && <Div />}
           {paywallEnabled && (
             <Row label="Subscription" onPress={onPaywall}
-              right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{s.plus ? 'Antly Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
+              right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{s.plus ? 'Antwise Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
           )}
         </Card>
 

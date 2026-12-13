@@ -1,6 +1,6 @@
 # Path to the App Store and Google Play
 
-Publisher: DayoLabs LLC. **App name is being changed** (the first name was taken). Pick the final name, and use a name-independent bundle ID such as `com.dayolabs.daily` for iOS and Android *before* creating store entries. The ID cannot change afterwards.
+Name: **Antwise**. Publisher: DayoLabs LLC. Bundle ID (iOS) and package (Android): `com.dayolabs.antwise` (App Store Connect entry already created).
 
 ## What is built (in `mobile/`)
 - Expo SDK 58 app: Today, Plan, Health, Profile, History, Insights, Wrap-up, Journal, Onboarding, Paywall.
