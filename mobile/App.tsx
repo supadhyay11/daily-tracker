@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -105,17 +105,33 @@ function Shell() {
   );
 }
 
+// Web only: on wide screens show the app in a centered phone-sized frame.
+function PhoneFrame({ children }: { children: React.ReactNode }) {
+  const { width, height } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width < 600) return <>{children}</>;
+  const h = Math.min(height - 48, 844);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1a1a22' }}>
+      <View style={{ width: 390, height: h, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: '#33333f', backgroundColor: '#000', transform: [{ translateX: 0 }] }}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 export default function App() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
   if (!loaded) return <View style={{ flex: 1 }} />;
   return (
-    <SafeAreaProvider>
-      <StoreProvider>
-        <CloudProvider>
-          <Shell />
-        </CloudProvider>
-      </StoreProvider>
-    </SafeAreaProvider>
+    <PhoneFrame>
+      <SafeAreaProvider>
+        <StoreProvider>
+          <CloudProvider>
+            <Shell />
+          </CloudProvider>
+        </StoreProvider>
+      </SafeAreaProvider>
+    </PhoneFrame>
   );
 }
 
