@@ -1,4 +1,4 @@
-// Adds native sign-in configuration only when the Google client IDs are provided at build time.
+// Provider identifiers are set per build.
 const base = require('./app.json').expo;
 
 module.exports = () => {
@@ -8,6 +8,15 @@ module.exports = () => {
     // iosUrlScheme is the reversed iOS client ID: com.googleusercontent.apps.<id>
     const id = iosClient.replace('.apps.googleusercontent.com', '');
     plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${id}` }]);
+  }
+  const appID = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID;
+  const clientToken = process.env.EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN;
+  if (appID && clientToken) {
+    plugins.push(['react-native-fbsdk-next', {
+      appID, clientToken, displayName: base.name, scheme: 'fb' + appID,
+      advertiserIDCollectionEnabled: false, autoLogAppEventsEnabled: false,
+      isAutoInitEnabled: false, iosUserTrackingPermission: false,
+    }]);
   }
   return {
     ...base,

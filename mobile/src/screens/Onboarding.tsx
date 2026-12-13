@@ -137,14 +137,14 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
 export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; onBack?: () => void }) {
   const cloud = useCloud();
   const soon = (name: string) => {
-    const msg = `${name} sign-in works in the phone app. Your data stays on this device in the web preview.`;
+    const msg = `${name} sign-in is available only in configured phone builds. Your data stays on this device in the web preview.`;
     if (Platform.OS === 'web') window.alert(msg); else Alert.alert('Phone app only', msg);
   };
   const preview = cloud.mode === 'preview';
   const done = async (ok: Promise<boolean>) => { if (await ok) onSkip(); };
   return (
     <ScrollView contentContainerStyle={{ padding: space.md, paddingTop: space.lg, gap: space.md, flexGrow: 1 }}>
-      {onBack ? <View style={{ alignItems: 'flex-start' }}><Pressable onPress={onBack}><T p={p} v="labelLg" color={p.onSurfaceVariant}>Back</T></Pressable></View> : null}
+      {onBack ? <View style={{ alignItems: 'flex-start' }}><Pressable disabled={cloud.busy} onPress={onBack}><T p={p} v="labelLg" color={p.onSurfaceVariant}>Back</T></Pressable></View> : null}
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center', marginTop: space.lg }}>
         <Icon name="sync" size={24} color={p.primary} />
       </View>
@@ -155,6 +155,7 @@ export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; 
         <>
           <Btn p={p} label="Continue with Apple" onPress={() => soon('Apple')} style={{ backgroundColor: p.dark ? '#F5F2ED' : '#1C1917' }} />
           <Btn p={p} kind="secondary" label="Continue with Google" onPress={() => soon('Google')} />
+          <Btn p={p} kind="secondary" label="Continue with Facebook" onPress={() => soon('Facebook')} />
         </>
       ) : (
         <>
@@ -167,11 +168,12 @@ export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; 
               onPress={() => done(cloud.signInApple())}
             />
           )}
+          {cloud.facebookOk && <Btn p={p} kind="secondary" label="Continue with Facebook" disabled={cloud.busy} onPress={() => done(cloud.signInFacebook())} />}
           {cloud.googleOk && <Btn p={p} kind="secondary" label="Continue with Google" disabled={cloud.busy} onPress={() => done(cloud.signInGoogle())} />}
         </>
       )}
       {cloud.error ? <T p={p} v="labelMd" color="#DC2626" style={{ textAlign: 'center' }}>{cloud.error}</T> : null}
-      <Pressable onPress={onSkip} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable disabled={cloud.busy} onPress={onSkip} accessibilityRole="button" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
         <T p={p} v="labelLg" color={p.primary}>Continue without account</T>
       </Pressable>
       <T p={p} v="labelSm" color={p.onSurfaceVariant} style={{ textAlign: 'center' }}>Your entries stay private on your device unless you sign in.</T>
