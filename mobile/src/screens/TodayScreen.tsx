@@ -1,3 +1,4 @@
+import { Avatar, promptFor } from '../components/Profile';
 import React, { useEffect, useState } from "react";
 import {
   Pressable,
@@ -20,6 +21,7 @@ type Props = {
   theme: ThemePref;
   onTheme: () => void;
   onHistory: () => void;
+  onReminders: () => void;
   onSettings: () => void;
   onPlan: () => void;
   onWrapUp: () => void;
@@ -32,13 +34,14 @@ export function TodayScreen({
   day,
   setDay,
   onHistory,
+  onReminders,
   onSettings,
   onPlan,
   onWrapUp,
   showCalendar = true,
   name,
 }: Props) {
-  const { tasks, setTasks, todayKey } = useStore();
+  const { settings, tasks, setTasks, todayKey } = useStore();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000);
@@ -84,12 +87,8 @@ export function TodayScreen({
             label="History"
             onPress={onHistory}
           />
-          <RoundButton
-            p={p}
-            icon="person"
-            label="Profile and settings"
-            onPress={onSettings}
-          />
+          <RoundButton p={p} icon="notifications-none" label="Reminders" onPress={onReminders}/>
+          <Avatar p={p} onPress={onSettings}/>
         </View>
       </View>
       <View style={{ gap: 4 }}>
@@ -109,7 +108,7 @@ export function TodayScreen({
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
           {evening
             ? "A moment to appreciate your day."
-            : "Small steps. Better days."}
+            : promptFor(settings.priorities) ?? "Small steps. Better days."}
         </T>
       </View>
       <Card

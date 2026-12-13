@@ -19,7 +19,7 @@ export type Meta = Record<string, { u: number; x?: boolean }>;
 export type CloudDoc = { c: Coll; id: string; u: number; x?: boolean; d?: unknown };
 
 // Only these settings follow you between devices. `onboarded` and `plus` stay per device.
-const SYNCED_SETTINGS = ['name', 'morning', 'evening', 'habitReminders', 'calendar'] as const;
+const SYNCED_SETTINGS = ['name', 'priorities', 'morning', 'evening', 'habitReminders', 'calendar'] as const;
 
 export const mk = (c: Coll, id: string) => `${c}/${id}`;
 export const docId = (c: Coll, id: string) => `${c}__${id}`;
@@ -28,7 +28,7 @@ const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 export function toMaps(s: SyncState): Record<Coll, Record<string, unknown>> {
   const by = <T extends { id: string }>(a: T[]) => Object.fromEntries(a.map((x) => [x.id, x]));
   const set: Record<string, unknown> = {};
-  for (const k of SYNCED_SETTINGS) set[k] = s.settings[k];
+  for (const k of SYNCED_SETTINGS) if (s.settings[k] !== undefined) set[k] = s.settings[k];
   return { habits: by(s.habits), tasks: by(s.tasks), goals: by(s.goals), journal: by(s.journal), days: s.days, settings: { main: set } };
 }
 
@@ -88,7 +88,7 @@ export function applyRemote(s: SyncState, meta: Meta, docs: CloudDoc[]) {
     m[key] = d.x ? { u: d.u, x: true } : { u: d.u };
     const item = d.x ? null : d.d;
     if (d.c === 'days') { if (item === null) delete next.days[d.id]; else next.days[d.id] = item as DayState; }
-    else if (d.c === 'settings') { if (item) next.settings = { ...next.settings, ...(item as Partial<Settings>) }; }
+    else if (d.c === 'settings') { if (item) for (const k of SYNCED_SETTINGS) { if (Object.prototype.hasOwnProperty.call(item, k)) Object.assign(next.settings, { [k]: (item as Partial<Settings>)[k] }); } }
     else upsert(next[d.c] as { id: string }[], d.id, item as { id: string } | null);
   }
   // Anything newer here, or unknown to the cloud, goes back up.

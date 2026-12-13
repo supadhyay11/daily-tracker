@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
 import { Btn, Card, Chip, Field, Header, Icon, IconName, Label, Sheet, T } from '../components/ui';
-import { dayKey } from '../storage';
 import { useCloud } from '../cloud';
 import { paywallEnabled } from '../features';
-import { EVENING_OPTIONS, MORNING_OPTIONS } from '../data';
+import { Avatar, Priorities, Journey, removePhoto } from '../components/Profile';
+import { LockSwitch, clearLock } from '../Privacy';
 import { sampleDays } from '../sample';
 import { useStore } from '../store';
 import { Palette, ThemePref, space } from '../theme';
@@ -12,8 +12,8 @@ import { Palette, ThemePref, space } from '../theme';
 const PRIVACY = 'https://supadhyay11.github.io/daily-tracker/privacy.html';
 const say = (t: string, m: string) => (Platform.OS === 'web' ? window.alert(`${t}\n\n${m}`) : Alert.alert(t, m));
 
-export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
-  p: Palette; onBack: () => void; onPaywall: () => void; onSignIn: () => void; onDeleted: () => void;
+export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, onSignIn, onDeleted }: {
+  p: Palette; onBack: () => void; onPaywall: () => void; onReminders: () => void; onHistory: () => void; onSignIn: () => void; onDeleted: () => void;
 }) {
   const s = useStore();
   const cloud = useCloud();
@@ -21,15 +21,6 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
   const [confirm, setConfirm] = useState(false);
   const [editName, setEditName] = useState(false);
   const [draft, setDraft] = useState('');
-
-  // Quiet summary, no streaks.
-  const dayKeys = Object.keys(s.days);
-  const used = dayKeys.filter((k) => { const d = s.days[k]; return d.done.length || d.mood != null || d.gratitude.trim() || d.water; }).length;
-  const monthPrefix = dayKey().slice(0, 7);
-  const monthDone = dayKeys.filter((k) => k.startsWith(monthPrefix)).reduce((n, k) => n + s.days[k].done.length, 0);
-  const moods = dayKeys.filter((k) => s.days[k].mood != null).sort().slice(-30).map((k) => (s.days[k].mood as number) + 1);
-  const avgMood = moods.length ? (moods.reduce((a, b) => a + b, 0) / moods.length).toFixed(1) : '–';
-  const initial = (settings.name.trim()[0] || 'A').toUpperCase();
 
   const exportIt = async () => {
     const data = s.exportData();
@@ -52,33 +43,26 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
     </Pressable>
   );
   const Div = () => <View style={{ height: 1, backgroundColor: p.outlineVariant }} />;
-  const cycle = (opts: string[], cur: string) => opts[(opts.indexOf(cur) + 1) % opts.length];
-
   return (
     <View style={{ flex: 1 }}>
       <Header p={p} title="Profile" onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 60, gap: space.md }}>
         <Card p={p} style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center' }}>
-            <T p={p} v="headlineLg" color={p.onPrimaryContainer} style={{ fontSize: 30 }}>{initial}</T>
-          </View>
+          <Avatar p={p} />
           <T p={p} v="headlineMd">{settings.name.trim() || 'Add your name'}</T>
           <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{paywallEnabled ? (s.plus ? 'Antwise Plus' : 'Free plan') : 'Antwise'} · {cloud.user ? (cloud.user.email ?? 'Signed in') : 'Not signed in'}</T>
           <Chip p={p} label={settings.name.trim() ? 'Edit name' : 'Add name'} on onPress={() => { setDraft(settings.name); setEditName(true); }} />
         </Card>
 
+        <Journey p={p} onHistory={onHistory}/>
+        <Card p={p}><Priorities p={p}/></Card>
         <Card p={p}>
-          <Label p={p}>Your rhythm</Label>
-          <View style={{ flexDirection: 'row', paddingTop: space.sm }}>
-            {[{ v: String(used), l: 'Days logged' }, { v: String(monthDone), l: 'Habits this month' }, { v: avgMood, l: 'Avg mood' }].map((x) => (
-              <View key={x.l} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-                <T p={p} v="headlineMd" color={p.primary}>{x.v}</T>
-                <T p={p} v="labelSm" color={p.onSurfaceVariant}>{x.l}</T>
-              </View>
-            ))}
-          </View>
+          <Row label="Reminders" icon="notifications-none" onPress={onReminders} right={<Icon name="chevron-right" size={22} color={p.primary}/>}/>
+          {Platform.OS !== 'web' && <>
+            <Div/><Row label="App lock" icon="lock-outline" right={<LockSwitch/>}/>
+            <Label p={p}>Unlock with biometrics or your device passcode after leaving Antwise.</Label>
+          </>}
         </Card>
-
         <Card p={p}>
           {cloud.mode !== 'none' && (
             <Row label="Account"
@@ -98,16 +82,6 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
           <View style={{ flexDirection: 'row', gap: space.xs, paddingTop: space.sm }}>
             {(['auto', 'light', 'dark'] as ThemePref[]).map((t) => <Chip key={t} p={p} label={t[0].toUpperCase() + t.slice(1)} on={theme === t} onPress={() => setTheme(t)} />)}
           </View>
-        </Card>
-
-        <Card p={p}>
-          <Label p={p}>Reminders</Label>
-          <Row label="Morning check-in" right={<Chip p={p} label={settings.morning} on onPress={() => setSettings((x) => ({ ...x, morning: cycle(MORNING_OPTIONS, x.morning) }))} />} />
-          <Div />
-          <Row label="Evening wrap-up" right={<Chip p={p} label={settings.evening} on onPress={() => setSettings((x) => ({ ...x, evening: cycle(EVENING_OPTIONS, x.evening) }))} />} />
-          <Div />
-          <Row label="Per-habit reminders" right={<Switch value={settings.habitReminders} onValueChange={(v) => setSettings((x) => ({ ...x, habitReminders: v }))} trackColor={{ true: p.primary }} />} />
-          {Platform.OS === 'web' && <T p={p} v="labelSm" color={p.onSurfaceVariant}>Reminders fire on the phone app, not in the web preview.</T>}
         </Card>
 
         <Card p={p}>
@@ -156,7 +130,8 @@ export function SettingsScreen({ p, onBack, onPaywall, onSignIn, onDeleted }: {
         {cloud.error ? <T p={p} v="labelMd" color="#DC2626">{cloud.error}</T> : null}
         <Btn p={p} kind="danger" label="Delete everything" disabled={cloud.busy} onPress={async () => {
           if (cloud.user && !(await cloud.deleteAccount())) return;
-          await s.deleteAll(); setConfirm(false); onDeleted();
+          try { await removePhoto(); await clearLock(); await s.deleteAll(); }
+          catch { say('Device cleanup incomplete', 'Please try clearing your local data again.'); return; } setConfirm(false); onDeleted();
         }} />
         <Btn p={p} kind="quiet" label="Keep my data" onPress={() => setConfirm(false)} />
       </Sheet>

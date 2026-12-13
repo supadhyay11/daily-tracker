@@ -3,6 +3,7 @@ const base = require('./app.json').expo;
 
 module.exports = () => {
   const plugins = [...base.plugins, 'expo-apple-authentication'];
+  plugins.push(['expo-local-authentication', { faceIDPermission: 'Unlock your private Antwise entries with Face ID.' }], ['expo-image-picker', { cameraPermission: false, microphonePermission: false, photosPermission: 'Choose your Antwise profile picture.' }]);
   const iosClient = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
   if (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID && iosClient) {
     // iosUrlScheme is the reversed iOS client ID: com.googleusercontent.apps.<id>

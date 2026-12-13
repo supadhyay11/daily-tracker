@@ -20,12 +20,14 @@ import { Onboarding, SignIn } from './src/screens/Onboarding';
 import { StoreProvider, useStore } from './src/store';
 import { CloudProvider, useCloud } from './src/cloud';
 import { initPurchases, onPlusChange, purchasesConfigured } from './src/purchases';
-import { scheduleReminders } from './src/notifications';
+import { Privacy } from './src/Privacy';
+import { Reminders } from './src/screens/Reminders';
+import { useReminders } from './src/notifications';
 import { space, usePalette } from './src/theme';
 
 type Tab = 'today' | 'plan' | 'health';
 type Route =
-  | { n: 'tabs' } | { n: 'history' } | { n: 'insights' } | { n: 'wrap' } | { n: 'settings' }
+  | { n: 'tabs' } | { n: 'history' } | { n: 'insights' } | { n: 'wrap' } | { n: 'settings' } | {n:'reminders'}
   | { n: 'paywall' } | { n: 'signin' } | { n: 'journal'; id: string | null };
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
@@ -44,9 +46,13 @@ function Shell() {
   const push = (r: Route) => setStack((st) => [...st, r]);
   const pop = () => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st));
 
-  useEffect(() => {
-    if (s.ready && s.settings.onboarded) scheduleReminders(s.settings, s.habits);
-  }, [s.ready, s.settings.onboarded, s.settings.morning, s.settings.evening, s.settings.habitReminders, s.habits]);
+  const reminders = useReminders(kind=>{
+    setTab(kind==='water'?'health':kind==='tasks'?'plan':'today');
+    const routes:Route[]=[{n:'tabs'}];
+    if(kind==='evening') routes.push({n:'wrap'});
+    if(kind==='week') routes.push({n:'insights'});
+    setStack(routes);
+  });
 
   // Purchases follow the signed-in account; the entitlement keeps this device's Plus flag current.
   useEffect(() => { initPurchases(cloud.user?.uid ?? null); }, [cloud.user?.uid]);
@@ -64,14 +70,15 @@ function Shell() {
   else if (route.n === 'journal') body = <JournalScreen p={p} id={route.id} onBack={pop} />;
   else if (route.n === 'paywall') body = <Paywall p={p} onClose={pop} />;
   else if (route.n === 'signin') body = <SignIn p={p} onSkip={pop} onBack={pop} />;
+  else if (route.n === 'reminders') body = <Reminders p={p} onBack={pop} {...reminders}/>;
   else if (route.n === 'settings')
-    body = <SettingsScreen p={p} onBack={pop} onPaywall={() => push({ n: 'paywall' })} onSignIn={() => push({ n: 'signin' })} onDeleted={() => { setTab('today'); setStack([{ n: 'tabs' }]); }} />;
+    body = <SettingsScreen p={p} onHistory={()=>push({n:'history'})} onReminders={()=>push({n:'reminders'})} onBack={pop} onPaywall={() => push({ n: 'paywall' })} onSignIn={() => push({ n: 'signin' })} onDeleted={() => { setTab('today'); setStack([{ n: 'tabs' }]); }} />;
   else
     body = (
       <>
         <View style={{ flex: 1 }}>
           {tab === 'today' && (
-            <TodayScreen p={p} habits={s.habits} day={s.today} setDay={s.setToday} theme={s.theme}
+            <TodayScreen p={p} onReminders={()=>push({n:'reminders'})} habits={s.habits} day={s.today} setDay={s.setToday} theme={s.theme}
               onTheme={() => s.setTheme(s.theme === 'auto' ? 'light' : s.theme === 'light' ? 'dark' : 'auto')}
               onHistory={() => push({ n: 'history' })} onSettings={() => push({ n: 'settings' })}
               onPlan={() => setTab('plan')} onWrapUp={() => push({ n: 'wrap' })} showCalendar={s.settings.calendar} name={s.settings.name} />
@@ -127,7 +134,7 @@ export default function App() {
       <SafeAreaProvider>
         <StoreProvider>
           <CloudProvider>
-            <Shell />
+            <Privacy><Shell /></Privacy>
           </CloudProvider>
         </StoreProvider>
       </SafeAreaProvider>
