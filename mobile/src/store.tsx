@@ -77,6 +77,7 @@ export const useStore = () => {
 };
 
 const KEYS = [
+  "activityEnabled",
   "theme",
   "settings",
   "habits",

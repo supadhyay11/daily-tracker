@@ -1,3 +1,4 @@
+import { ActivityCard } from "../components/ActivityCard";
 import React from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Card, Icon, Label, Pill, T, Field, Btn } from "../components/ui";
@@ -109,6 +110,7 @@ export function HealthScreen({
           All feelings are welcome here.
         </T>
       </Card>
+      <ActivityCard p={p}/>
       <Card p={p} style={{ gap: space.sm }}>
         <View
           style={{
