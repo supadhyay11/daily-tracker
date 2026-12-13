@@ -174,7 +174,7 @@ export function Chip({
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        minHeight: small ? 32 : 36, paddingHorizontal: space.md, borderRadius: radius.full,
+        minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.full,
         backgroundColor: on ? p.primaryContainer : p.surfaceContainer,
         borderWidth: on ? 1 : 0, borderColor: p.primary, alignItems: 'center', justifyContent: 'center',
       }}
@@ -194,7 +194,7 @@ export function DayDot({
       onPress={onPress}
       disabled={!onPress}
       style={{
-        width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+        width: 32, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
         backgroundColor: on ? p.primaryContainer : p.surfaceContainer,
         borderWidth: on ? 1 : 0, borderColor: p.primary,
       }}
@@ -217,7 +217,7 @@ export function Seg({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.id)}
-            style={{ flex: 1, minHeight: 36, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? p.surface : 'transparent' }}
+            style={{ flex: 1, minHeight: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? p.surface : 'transparent' }}
           >
             <T p={p} v="labelMd" color={on ? p.onSurface : p.onSurfaceVariant}>{o.label}</T>
           </Pressable>

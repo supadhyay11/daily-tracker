@@ -26,7 +26,7 @@ export function WrapUp({ p, onClose }: { p: Palette; onClose: () => void }) {
       <ScrollView contentContainerStyle={{ padding: space.md, gap: space.md, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         {step === 1 && (
           <>
-            <Label p={p}>Evening wrap-up · 60 sec</Label>
+            <Label p={p}>Evening reset · 60 sec</Label>
             <T p={p} v="headlineLg">How did today feel overall?</T>
             <View style={{ flexDirection: 'row', gap: space.xs }}>
               {mood.icons.map((ic, i) => {
@@ -59,12 +59,12 @@ export function WrapUp({ p, onClose }: { p: Palette; onClose: () => void }) {
               <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="nights-stay" size={28} color={p.primary} />
               </View>
-              <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>See you tomorrow</T>
-              <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Rest well. Here's a quiet look at today.</T>
+              <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>You showed up today</T>
+              <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Rest well. Tomorrow is a fresh start.</T>
             </View>
             <Card p={p} style={{ gap: space.sm }}>
-              <Line p={p} l="One big thing" v={today.bigThing ? (today.bigDone ? 'Done' : 'Not yet') : 'None set'} />
-              <Line p={p} l="Habits" v={`${done} of ${todays.length}`} />
+              <Line p={p} l="Today’s intention" v={today.bigThing ? (today.bigDone ? 'Done' : 'Carry forward if you like') : 'None set'} />
+              <Line p={p} l="Small wins" v={`${done} habits completed`} />
               <Line p={p} l="Mood" v={today.mood != null ? mood.labels[today.mood] : 'Not logged'} color={today.mood != null ? mood.colors[today.mood] : undefined} />
               {today.gratitude.trim() ? (
                 <View style={{ gap: 2 }}><Label p={p}>Gratitude</Label><T p={p} v="bodyMd">{`"${today.gratitude.trim()}"`}</T></View>

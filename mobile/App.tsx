@@ -30,8 +30,8 @@ type Route =
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Today', icon: 'today' },
-  { id: 'plan', label: 'Plan', icon: 'checklist' },
-  { id: 'health', label: 'Health', icon: 'favorite' },
+  { id: 'plan', label: 'Plan', icon: 'calendar-today' },
+  { id: 'health', label: 'You', icon: 'favorite' },
 ];
 
 function Shell() {

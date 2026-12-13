@@ -58,7 +58,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         <Art p={p} />
         <View style={{ gap: space.sm }}>
           <T p={p} v="labelMd" color={p.primary}>Antwise</T>
-          <T p={p} v="headlineLg" style={{ fontSize: 30, lineHeight: 36 }}>Your whole day in two minutes</T>
+          <T p={p} v="headlineLg" style={{ fontSize: 30, lineHeight: 36 }}>Small steps. Better days.</T>
           <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Habits, one big task, mood, and gratitude in a quiet space. No streaks, no noise, just a gentle rhythm.</T>
         </View>
         <View style={{ flex: 1 }} />
@@ -74,7 +74,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
           <Pressable onPress={skip} accessibilityRole="button"><T p={p} v="labelLg" color={p.onSurfaceVariant}>Skip</T></Pressable>
         </View>
         <Label p={p}>Step 2 of 3</Label>
-        <T p={p} v="headlineLg">Pick a few starter habits</T>
+        <T p={p} v="headlineLg">Choose what matters to you</T>
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Start small. You can adjust weekdays or add your own anytime.</T>
         {suggestedHabits.map((h) => {
           const on = picked.includes(h.id);
@@ -107,7 +107,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
           <Pressable onPress={skip} accessibilityRole="button"><T p={p} v="labelLg" color={p.onSurfaceVariant}>Skip</T></Pressable>
         </View>
         <Label p={p}>Step 3 of 3</Label>
-        <T p={p} v="headlineLg">When should we check in?</T>
+        <T p={p} v="headlineLg">Find your daily rhythm</T>
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>A single quiet nudge, no buzzes throughout the day.</T>
         {[{ label: 'Morning check-in', opts: MORNING_OPTIONS, v: morning, set: setMorning, icon: 'wb-sunny' as const },
           { label: 'Evening wrap-up', opts: EVENING_OPTIONS, v: evening, set: setEvening, icon: 'nights-stay' as const }].map((r) => (
@@ -126,7 +126,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Btn p={p} kind="secondary" label="Back" onPress={() => setStep('habits')} />
-          <Btn p={p} label="Start my day" onPress={() => (cloud.mode === 'none' ? finish() : setStep('signin'))} style={{ flex: 1 }} />
+          <Btn p={p} label="Make today mine" onPress={() => (cloud.mode === 'none' ? finish() : setStep('signin'))} style={{ flex: 1 }} />
         </View>
       </ScrollView>
     );
