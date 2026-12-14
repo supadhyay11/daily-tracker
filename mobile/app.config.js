@@ -10,7 +10,8 @@ module.exports = () => {
         background: false,
         NSHealthShareUsageDescription:
           'Show today’s steps and walking or running distance in Antwise. Readings stay on this phone.',
-        NSHealthUpdateUsageDescription: false,
+        NSHealthUpdateUsageDescription:
+          'Antwise displays your daily steps and distance from Apple Health. Antwise only reads these totals and does not add or change health records.',
       },
     ],
     ['expo-build-properties', { android: { minSdkVersion: 26 } }],
