@@ -1,3 +1,5 @@
+import { DatePicker } from "../components/DatePicker";
+import { byGoal, dueKey, dueLabel, priorities } from "../goals";
 import React, { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import {
@@ -54,6 +56,7 @@ export function PlanScreen({
   const [tab, setTab] = useState<Tab>("tasks");
   const [sheet, setSheet] = useState<null | "habit" | "goal">(null);
   const [editing, setEditing] = useState<Habit | null>(null);
+  const [editGoal, setEditGoal] = useState<Goal>();
   const addLabel =
     tab === "habits" ? "Add habit" : tab === "tasks" ? "Add task" : "Add goal";
   const [taskFocus, setTaskFocus] = useState(0);
@@ -112,7 +115,7 @@ export function PlanScreen({
         />
       )}
       {tab === "tasks" && <TasksTab p={p} focusSignal={taskFocus} />}
-      {tab === "goals" && <GoalsTab p={p} />}
+      {tab === "goals" && <GoalsTab p={p} edit={g => { setEditGoal(g); setSheet("goal"); }} />}
       {tab === "calendar" && <CalendarTab p={p} />}
       <HabitSheet
         p={p}
@@ -120,11 +123,8 @@ export function PlanScreen({
         habit={editing}
         onClose={() => setSheet(null)}
       />
-      <GoalSheet
-        p={p}
-        visible={sheet === "goal"}
-        onClose={() => setSheet(null)}
-      />
+      {sheet === "goal" && <GoalSheet p={p} goal={editGoal}
+        onClose={() => { setSheet(null); setEditGoal(undefined); }} />}
       <Sheet
         p={p}
         visible={limit}
@@ -326,9 +326,10 @@ function HabitsTab({ p, onEdit }: { p: Palette; onEdit: (h: Habit) => void }) {
 
 function CalendarTab({ p }: { p: Palette }) {
   const [date, setDate] = useState(() => new Date());
-  const { settings, tasks, habits } = useStore();
-  const { meetings, demo } = useTodayMeetings(settings.calendar, date);
+  const { settings, tasks, habits, goals } = useStore();
+  const { meetings, demo, notice } = useTodayMeetings(settings.calendar, date);
   const key = dayKey(date);
+  const deadlines = goals.filter(g => dueKey(g) === key).sort(byGoal);
   const shift = (n: number) =>
     setDate((d) => {
       const x = new Date(d);
@@ -338,7 +339,7 @@ function CalendarTab({ p }: { p: Palette }) {
   return (
     <>
       <T p={p} v="headlineMd">
-        Make room for life
+        Your schedule
       </T>
       <View
         style={{
@@ -378,7 +379,7 @@ function CalendarTab({ p }: { p: Palette }) {
               style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
             >
               <T p={p} v="labelMd" color={p.primary}>
-                {fmtTime(m.start)}
+                {m.allDay ? "All day" : fmtTime(m.start)}
               </T>
               <View
                 style={{
@@ -391,13 +392,14 @@ function CalendarTab({ p }: { p: Palette }) {
                 <T p={p} v="bodyMd">
                   {m.title}
                 </T>
+                {m.calendar && <T p={p} v="labelSm" color={p.onSurfaceVariant}>{m.calendar}</T>}
               </View>
             </View>
           ))
         ) : (
           <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
             {settings.calendar
-              ? "No calendar events available."
+              ? notice || "No events scheduled for this day."
               : "Calendar is disabled in settings."}
           </T>
         )}
@@ -406,6 +408,9 @@ function CalendarTab({ p }: { p: Palette }) {
         <T p={p} v="titleLg">
           Your essentials
         </T>
+        {deadlines.map(g => <T key={g.id} p={p} v="titleMd" color={p.primary}>
+          {g.current >= g.target ? "✓" : "Due"} · {g.title} · {g.priority ?? "Medium"} priority
+        </T>)}
         {habits
           .filter((h) => h.days.includes(date.getDay()))
           .map((h) => (
@@ -422,7 +427,7 @@ function CalendarTab({ p }: { p: Palette }) {
               {t.title}
             </T>
           ))}
-        {!habits.some((h) => h.days.includes(date.getDay())) &&
+        {!deadlines.length && !habits.some((h) => h.days.includes(date.getDay())) &&
           !tasks.some((t) => t.date === key) && (
             <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
               Nothing scheduled.
@@ -609,38 +614,9 @@ function TasksTab({ p, focusSignal }: { p: Palette; focusSignal: number }) {
         </View>
         <RoundButton p={p} icon="add" label="Add task" onPress={add} />
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <T p={p} v="labelMd" color={p.onSurfaceVariant}>
-          Schedule
-        </T>
-        <RoundButton
-          p={p}
-          icon="chevron-left"
-          label="Earlier date"
-          onPress={() => {
-            const d = keyToDate(scheduled);
-            d.setDate(d.getDate() - 1);
-            setScheduled(dayKey(d));
-          }}
-        />
-        <T p={p} v="labelMd">
-          {scheduled === dayKey()
-            ? "Today"
-            : keyToDate(scheduled).toLocaleDateString([], {
-                month: "short",
-                day: "numeric",
-              })}
-        </T>
-        <RoundButton
-          p={p}
-          icon="chevron-right"
-          label="Later date"
-          onPress={() => {
-            const d = keyToDate(scheduled);
-            d.setDate(d.getDate() + 1);
-            setScheduled(dayKey(d));
-          }}
-        />
+      <View style={{gap: 6}}>
+        <Label p={p}>Schedule</Label>
+        <DatePicker p={p} value={scheduled} change={setScheduled}/>
       </View>
       {goals.length > 0 && (
         <View style={{ gap: 6 }}>
@@ -768,7 +744,7 @@ function TaskGroup({
   );
 }
 
-function GoalsTab({ p }: { p: Palette }) {
+function GoalsTab({ p, edit }: { p: Palette; edit: (g: Goal) => void }) {
   const { goals, setGoals, habits, tasks, setTasks } = useStore();
   if (!goals.length)
     return (
@@ -781,7 +757,7 @@ function GoalsTab({ p }: { p: Palette }) {
     );
   return (
     <>
-      {goals.map((g) => {
+      {[...goals].sort(byGoal).map((g) => {
         const pct = Math.min(1, g.current / Math.max(1, g.target));
         const habit = habits.find((h) => h.id === g.habitId);
         const next = tasks
@@ -800,11 +776,12 @@ function GoalsTab({ p }: { p: Palette }) {
               <T p={p} v="titleLg" style={{ flex: 1 }}>
                 {g.title}
               </T>
-              <Icon name="flag" color={p.primary} size={20} />
+              <RoundButton p={p} icon="edit" label={`Edit ${g.title}`} onPress={() => edit(g)} />
             </View>
-            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-              {`${g.due ? `Target: ${new Date(g.due).toLocaleDateString([], { month: "short", day: "numeric" })} · ` : ""}${g.current} of ${g.target}`}
+            <T p={p} v="labelMd" color={g.priority === "High" ? p.primary : p.onSurfaceVariant}>
+              {g.priority ?? "Medium"} priority · {dueLabel(g, dayKey())}
             </T>
+            <T p={p} v="bodyMd">{g.current} of {g.target} · {Math.round(pct * 100)}%</T>
             <View
               style={{
                 height: 8,
@@ -886,22 +863,14 @@ function GoalsTab({ p }: { p: Palette }) {
                 <Chip
                   p={p}
                   small
-                  label="Log +1"
+                  label={g.current >= g.target ? "Done" : g.target === 1 ? "Complete" : "Log +1"}
                   on
                   onPress={() =>
                     setGoals((gs) =>
                       gs.map((x) =>
-                        x.id === g.id ? { ...x, current: x.current + 1 } : x,
+                        x.id === g.id && x.current < x.target ? { ...x, current: Math.min(x.target, x.current + 1) } : x,
                       ),
                     )
-                  }
-                />
-                <Chip
-                  p={p}
-                  small
-                  label="Delete"
-                  onPress={() =>
-                    setGoals((gs) => gs.filter((x) => x.id !== g.id))
                   }
                 />
               </View>
@@ -913,48 +882,32 @@ function GoalsTab({ p }: { p: Palette }) {
   );
 }
 
-function GoalSheet({
-  p,
-  visible,
-  onClose,
-}: {
-  p: Palette;
-  visible: boolean;
-  onClose: () => void;
-}) {
-  const { setGoals, habits } = useStore();
-  const [title, setTitle] = useState("");
-  const [target, setTarget] = useState("10");
-  const [due, setDue] = useState<"none" | "month" | "year">("none");
-  const [habitId, setHabitId] = useState<string | undefined>();
+function GoalSheet({p, goal, onClose}: {p: Palette; goal?: Goal; onClose: () => void}) {
+  const { setGoals, habits, setTasks } = useStore();
+  const [title, setTitle] = useState(goal?.title ?? "");
+  const [target, setTarget] = useState(String(goal?.target ?? 1));
+  const [current, setCurrent] = useState(String(goal?.current ?? 0));
+  const [due, setDue] = useState(goal ? dueKey(goal) : "");
+  const [priority, setPriority] = useState(goal?.priority ?? "Medium");
+  const [habitId, setHabitId] = useState(goal?.habitId);
+  const [step, setStep] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const valid = title.trim() && Number.isSafeInteger(+target) && +target > 0 &&
+    current !== "" && Number.isSafeInteger(+current) && +current >= 0;
   const save = () => {
-    const t = title.trim();
-    const n = parseInt(target, 10);
-    if (!t || !n || n < 1) return;
-    const now = new Date();
-    const dueDate =
-      due === "month"
-        ? new Date(now.getFullYear(), now.getMonth() + 1, 0)
-        : due === "year"
-          ? new Date(now.getFullYear(), 11, 31)
-          : undefined;
-    const g: Goal = {
-      id: uid(),
-      title: t,
-      target: n,
-      current: 0,
-      due: dueDate?.toISOString(),
-      habitId,
-    };
-    setGoals((gs) => [...gs, g]);
-    setTitle("");
-    setTarget("10");
-    setDue("none");
-    setHabitId(undefined);
+    if (!valid) return;
+    const g: Goal = { ...goal, id: goal?.id ?? uid(), title: title.trim(), target: +target,
+      current: +current, due: due || undefined, priority, habitId };
+    setGoals(gs => goal ? gs.map(x => x.id === g.id ? g : x) : [...gs,g]);
+    if (step.trim()) {
+      const task = { id: uid(), title: step.trim(), done: false, date: dayKey(), goalId: g.id };
+      setTasks(ts => [...ts,task]);
+    }
     onClose();
   };
   return (
-    <Sheet p={p} visible={visible} onClose={onClose} title="New goal">
+    <Sheet p={p} visible onClose={onClose} title={goal ? "Edit goal" : "New goal"}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:space.md}}>
       <View style={{ gap: space.xs }}>
         <Label p={p}>Goal</Label>
         <Field
@@ -964,37 +917,30 @@ function GoalSheet({
           placeholder="Read 12 books this year"
         />
       </View>
-      <View style={{ gap: space.xs }}>
-        <Label p={p}>Target number</Label>
-        <Field
-          p={p}
-          value={target}
-          onChangeText={(t) => setTarget(t.replace(/[^0-9]/g, ""))}
-          placeholder="12"
-        />
-      </View>
-      <View style={{ gap: space.xs }}>
-        <Label p={p}>Target date (optional)</Label>
-        <View style={{ flexDirection: "row", gap: space.xs }}>
-          <Chip
-            p={p}
-            label="None"
-            on={due === "none"}
-            onPress={() => setDue("none")}
-          />
-          <Chip
-            p={p}
-            label="End of month"
-            on={due === "month"}
-            onPress={() => setDue("month")}
-          />
-          <Chip
-            p={p}
-            label="End of year"
-            on={due === "year"}
-            onPress={() => setDue("year")}
-          />
+      <View style={{gap:6}}>
+        <Label p={p}>Priority</Label>
+        <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
+          {priorities.map(x => <Chip key={x} p={p} label={x} on={priority===x} onPress={() => setPriority(x)}/>)}
         </View>
+      </View>
+      <View style={{gap:6}}>
+        <Label p={p}>Target date (optional)</Label>
+        <DatePicker p={p} value={due} change={setDue} optional/>
+      </View>
+      <View style={{flexDirection:"row",gap:12}}>
+        <View style={{flex:1,gap:6}}>
+          <Label p={p}>Progress</Label>
+          <Field p={p} value={current} onChangeText={x => setCurrent(x.replace(/[^0-9]/g, ""))}/>
+        </View>
+        <View style={{flex:1,gap:6}}>
+          <Label p={p}>Target</Label>
+          <Field p={p} value={target} onChangeText={x => setTarget(x.replace(/[^0-9]/g, ""))}/>
+        </View>
+      </View>
+      <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Use 1 for a one-time goal or 100 to track a percentage.</T>
+      <View style={{gap:6}}>
+        <Label p={p}>Add a task for today (optional)</Label>
+        <Field p={p} value={step} onChangeText={setStep} placeholder="Read the first chapter"/>
       </View>
       {habits.length > 0 && (
         <View style={{ gap: space.xs }}>
@@ -1014,12 +960,17 @@ function GoalSheet({
           </View>
         </View>
       )}
-      <Btn
-        p={p}
-        label="Save goal"
-        onPress={save}
-        disabled={!title.trim() || !parseInt(target, 10)}
-      />
+      {goal && (confirm ? <>
+        <Label p={p}>Remove this goal? Its tasks will stay in your plan.</Label>
+        <Btn p={p} label="Confirm removal" onPress={() => {
+          setTasks(ts => ts.map(t => t.goalId===goal.id ? {...t,goalId:undefined} : t));
+          setGoals(gs => gs.filter(g => g.id!==goal.id));
+          onClose();
+        }}/>
+        <Btn p={p} kind="quiet" label="Keep goal" onPress={() => setConfirm(false)}/>
+      </> : <Btn p={p} kind="quiet" label="Remove goal" onPress={() => setConfirm(true)}/>)}
+      </ScrollView>
+      <Btn p={p} label="Save goal" onPress={save} disabled={!valid}/>
     </Sheet>
   );
 }

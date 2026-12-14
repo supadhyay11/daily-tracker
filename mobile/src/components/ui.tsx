@@ -273,8 +273,8 @@ export function Sheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={{ backgroundColor: p.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.md, paddingBottom: space.xl, gap: space.md, alignSelf: 'center', width: '100%', maxWidth: 480 }}>
+        <KeyboardAvoidingView style={{maxHeight:'92%'}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={{ backgroundColor: p.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.md, paddingBottom: space.xl, gap: space.md, alignSelf: 'center', width: '100%', maxWidth: 480, flexShrink: 1 }}>
             <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: p.outlineVariant }} />
             {title ? <T p={p} v="headlineMd">{title}</T> : null}
             {children}

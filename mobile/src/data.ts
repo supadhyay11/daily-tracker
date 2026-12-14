@@ -1,6 +1,6 @@
 export type Habit = { id: string; name: string; days: number[]; time?: string; minutes?: number };
 export type Task = { id: string; title: string; date: string; done: boolean; goalId?: string };
-export type Goal = { id: string; title: string; target: number; current: number; due?: string; habitId?: string };
+export type Goal = { id: string; title: string; target: number; current: number; priority?: 'High' | 'Medium' | 'Low'; due?: string; habitId?: string };
 export type Journal = { id: string; date: string; title: string; body: string };
 export type Settings = {
   name: string;

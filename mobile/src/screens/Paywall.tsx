@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Btn, Card, Header, Icon, Label, T } from '../components/ui';
+import { paywallEnabled } from '../features';
 import { useStore } from '../store';
 import { Plan, buyPlan, loadPlans, purchasesConfigured, restorePurchases } from '../purchases';
 import { Palette, space } from '../theme';
@@ -12,23 +13,23 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
   const [plan, setPlan] = useState<PlanId>('annual');
   const [real, setReal] = useState<Plan[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (purchasesConfigured) loadPlans().then(setReal).catch(() => {}); }, []);
-  const price = (id: PlanId, fallback: string) => real.find((r) => r.id === id)?.price ?? fallback;
+  useEffect(() => { if (purchasesConfigured) loadPlans().then(plans => { setReal(plans); if (plans.length) setPlan(plans[0].id); }).catch(() => {}); }, []);
+
   const say = (t: string, m: string) => (Platform.OS === 'web' ? window.alert(`${t}\n\n${m}`) : Alert.alert(t, m));
-  const perks = ['Unlimited habits & goals', 'Full Insights & mood correlations', 'Complete history beyond 30 days'];
+  const perks = ['Track more than five habits', 'Explore patterns in your mood and routines', 'Look back through your full history'];
   const buy = async () => {
     if (purchasesConfigured) {
       const chosen = real.find((r) => r.id === plan);
       if (!chosen) return say('Not available yet', 'Plans could not be loaded. Check your connection and try again.');
       setBusy(true);
       try { if (await buyPlan(chosen)) onClose(); }
-      catch { say('Purchase did not complete', 'You have not been charged. Please try again.'); }
+      catch { say('Purchase did not complete', 'Check your store account before trying again.'); }
       finally { setBusy(false); }
       return;
     }
     // Preview builds only: switch Plus on locally so the unlocked screens can be seen. No charge is made.
     setSettings((st) => ({ ...st, plus: true }));
-    say('Antwise Plus (preview)', 'Preview only: no charge was made. Real purchases are active in the store build.');
+    say('Antwise Plus (preview)', 'Preview only: no charge was made. This preview is local to this device.');
     onClose();
   };
   const restore = async () => {
@@ -58,7 +59,7 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
       <Header p={p} onBack={onClose} backIcon="close" title="Antwise Plus" />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 40, gap: space.md }}>
         <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>A calmer view of your patterns</T>
-        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Support an independent app with zero ads and full privacy.</T>
+        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{!paywallEnabled ? 'Plus is unlocked in this build. You have no payments or automatic renewals through this preview.' : purchasesConfigured ? 'Choose a plan to unlock Plus.' : 'Preview only. No payment will be taken.'}</T>
         <Card p={p} style={{ gap: space.sm }}>
           {perks.map((x) => (
             <View key={x} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -66,13 +67,18 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
             </View>
           ))}
         </Card>
-        <Opt id="annual" title="Annual" badge="7-day free trial" sub="$2.50 / month, billed yearly" price={price('annual', '$29.99/yr')} />
-        <Opt id="monthly" title="Monthly" sub="Flexible month-to-month" price={price('monthly', '$3.99/mo')} />
-        <Opt id="lifetime" title="Lifetime" sub="Pay once, yours forever" price={price('lifetime', '$59.99')} />
-        <Btn p={p} label={settings.plus ? (purchasesConfigured ? 'You have Antwise Plus' : 'You have Antwise Plus (preview)') : plan === 'annual' ? 'Start 7-day free trial' : 'Continue'} onPress={buy} disabled={settings.plus || busy} />
-        <T p={p} v="labelMd" color={p.onSurfaceVariant} style={{ textAlign: 'center' }}>Cancel anytime · No charge today</T>
-        <Pressable onPress={restore} accessibilityRole="button" style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}><T p={p} v="labelMd" color={p.primary}>Restore purchases</T></Pressable>
-        {settings.plus && !purchasesConfigured ? <Btn p={p} kind="quiet" label="Turn off Plus preview" onPress={() => setSettings((s) => ({ ...s, plus: false }))} /> : null}
+        {!paywallEnabled ? <Card p={p} tone="primary" style={{gap:8}}>
+          <T p={p} v="titleLg">Subscription preview</T>
+          <T p={p} v="bodyMd">Monthly and annual plans are planned. Purchases are unavailable in this build.</T>
+        </Card> : <>
+          {purchasesConfigured && real.map(r => <Opt key={r.id} id={r.id} title={{annual:'Annual',monthly:'Monthly',lifetime:'Lifetime'}[r.id]}
+            sub={{annual:'Renews yearly',monthly:'Renews monthly',lifetime:'One-time purchase'}[r.id]} price={r.price}/>)}
+          {purchasesConfigured && !real.length && <Label p={p}>Store plans unavailable. Reopen this screen to retry.</Label>}
+          <Btn p={p} label={settings.plus ? 'Plus active' : purchasesConfigured ? 'Continue' : 'Preview Plus'} onPress={buy}
+            disabled={settings.plus || busy || (purchasesConfigured && !real.some(r => r.id === plan))}/>
+          {purchasesConfigured && <Btn p={p} kind="quiet" label="Restore purchases" onPress={restore}/>}
+          {settings.plus && !purchasesConfigured && <Btn p={p} kind="quiet" label="Turn off Plus preview" onPress={() => setSettings((s) => ({ ...s, plus: false }))}/>}
+        </>}
       </ScrollView>
     </View>
   );

@@ -41,7 +41,7 @@
     },
     "scheme": "antwise",
     "plugins": [
-      "expo-calendar",
+      ["expo-calendar", { "calendarPermission": "Show events from your iPhone calendars alongside habits and tasks. Antwise only reads events and never changes them." }],
       [
         "expo-notifications",
         {

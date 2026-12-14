@@ -1,3 +1,4 @@
+import { byGoal, dueLabel, dueKey } from "../goals";
 import { Avatar, promptFor } from '../components/Profile';
 import React, { useEffect, useState } from "react";
 import {
@@ -41,7 +42,7 @@ export function TodayScreen({
   showCalendar = true,
   name,
 }: Props) {
-  const { settings, tasks, setTasks, todayKey } = useStore();
+  const { settings, tasks, goals, setGoals, setTasks, todayKey } = useStore();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000);
@@ -58,13 +59,14 @@ export function TodayScreen({
   const greeting =
     hour < 12 ? "Good morning" : evening ? "Good evening" : "Good afternoon";
   const todays = habits.filter((h) => h.days.includes(now.getDay()));
+  const focus = goals.filter(g => g.current < g.target).sort(byGoal)[0];
   const todayTasks = tasks.filter((t) => t.date === todayKey);
   const done =
     todays.filter((h) => day.done.includes(h.id)).length +
     todayTasks.filter((t) => t.done).length;
   const total = todays.length + todayTasks.length;
-  const { meetings, demo } = useTodayMeetings(showCalendar);
-  const upcoming = meetings.filter((m) => m.start >= now).slice(0, 3);
+  const { meetings, demo, notice } = useTodayMeetings(showCalendar);
+  const upcoming = meetings.filter((m) => !m.allDay && m.start >= now).slice(0, 3);
   const row = {
     flexDirection: "row" as const,
     alignItems: "center" as const,
@@ -170,6 +172,21 @@ export function TodayScreen({
         </View>
         {evening && <Btn p={p} label="Reflect on my day" onPress={onWrapUp} />}
       </Card>
+      {focus && <Card p={p} style={{gap:6}}>
+        <T p={p} v="labelMd" color={p.primary}>
+          {focus.priority ?? "Medium"} priority goal{dueKey(focus) ? " · " + dueLabel(focus,todayKey) : ""}
+        </T>
+        <T p={p} v="titleLg">{focus.title}</T>
+        <View style={row}>
+          <T p={p} v="bodyMd" style={{flex:1}}>{focus.current} of {focus.target}</T>
+          <Pressable accessibilityRole="button" accessibilityLabel={"Record progress for " + focus.title}
+            style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}}
+            onPress={() => setGoals(gs => gs.map(g => g.id === focus.id && g.current < g.target
+              ? {...g,current:g.current+1} : g))}>
+            <T p={p} v="labelMd" color={p.primary}>{focus.target===1 ? "Complete" : "Log +1"}</T>
+          </Pressable>
+        </View>
+      </Card>}
       <View style={row}>
         <T p={p} v="titleLg">
           Today's essentials
@@ -335,7 +352,7 @@ export function TodayScreen({
                   {t.title}
                 </T>
                 <T p={p} v="labelSm" color={p.onSurfaceVariant}>
-                  Task
+                  {goals.find(g => g.id === t.goalId)?.title ?? "Task"}
                 </T>
               </View>
             </View>
@@ -376,7 +393,7 @@ export function TodayScreen({
               ))
             ) : (
               <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-                No upcoming calendar events.
+                {notice || "No upcoming timed events."}
               </T>
             )}
           </Card>

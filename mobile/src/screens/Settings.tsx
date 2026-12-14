@@ -50,7 +50,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
         <Card p={p} style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
           <Avatar p={p} />
           <T p={p} v="headlineMd">{settings.name.trim() || 'Add your name'}</T>
-          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{paywallEnabled ? (s.plus ? 'Antwise Plus' : 'Free plan') : 'Antwise'} · {cloud.user ? (cloud.user.email ?? 'Signed in') : 'Not signed in'}</T>
+          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{paywallEnabled ? (s.plus ? 'Antwise Plus' : 'Free plan') : 'Plus preview'} · {cloud.user ? (cloud.user.email ?? 'Signed in') : 'Not signed in'}</T>
           <Chip p={p} label={settings.name.trim() ? 'Edit name' : 'Add name'} on onPress={() => { setDraft(settings.name); setEditName(true); }} />
         </Card>
 
@@ -70,11 +70,9 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
                 ? <T p={p} v="labelMd" color={p.onSurfaceVariant}>{cloud.syncing ? 'Syncing…' : 'Synced'}</T>
                 : <Pressable onPress={onSignIn}><T p={p} v="labelMd" color={p.primary}>Sign in</T></Pressable>} />
           )}
-          {cloud.mode !== 'none' && paywallEnabled && <Div />}
-          {paywallEnabled && (
-            <Row label="Subscription" onPress={onPaywall}
-              right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{s.plus ? 'Antwise Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
-          )}
+          {cloud.mode !== 'none' && <Div />}
+          <Row label="Subscription" onPress={onPaywall}
+              right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{!paywallEnabled ? 'Plus preview' : s.plus ? 'Antwise Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
         </Card>
 
         <Card p={p}>
@@ -86,7 +84,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
 
         <Card p={p}>
           <Row label="Phone calendar" right={<Switch value={settings.calendar} onValueChange={(v) => setSettings((x) => ({ ...x, calendar: v }))} trackColor={{ true: p.primary }} />} />
-          <T p={p} v="labelSm" color={p.onSurfaceVariant}>Show today's meetings, read-only.</T>
+          <T p={p} v="labelSm" color={p.onSurfaceVariant}>{Platform.OS === 'ios' ? 'Shows events from iPhone Calendar, including iCloud and any Google calendars enabled there. Antwise never writes to your calendar.' : 'Shows events from calendars on this device. Read-only.'}</T>
         </Card>
 
         <Card p={p}>
