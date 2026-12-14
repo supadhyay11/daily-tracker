@@ -28,3 +28,13 @@ Requires a paid Apple Developer account ($99/year).
 - Open the app > cloud icon > try each button. A user who signed up with one method and later uses another with the same email gets a message to use the original one.
 - Apple may hide the user's email; that works normally.
 - App Store rule: if the iPhone app offers Google or Facebook, it must also offer Sign in with Apple, and it must let people delete their account in the app (already built).
+
+## Expo mobile builds
+
+Use the same Firebase project and enable each provider there. The instructions above for web redirects do not configure the native SDKs. Register com.dayolabs.antwise for both platforms.
+
+- Google — Set EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID for both platforms and EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID for iOS. Register the Android signing certificate fingerprints for each build.
+- Apple — Enable Sign in with Apple on the iOS App ID and regenerate the provisioning profile with the entitlement.
+- Facebook — Register both native platforms in Meta, including the Android signing key hashes and MainActivity. Set EXPO_PUBLIC_FACEBOOK_APP_ID and EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN in the Expo build environment. Use the client token, never the app secret. Keep the app secret in Firebase. iOS uses Limited Login with a hashed nonce. Android uses an access token.
+
+Rebuild the native binary when values change. Test onboarding and Settings on signed devices with test accounts. Verify cancellation, successful login, restart, sign-out and cloud sync. Use separate clean installations per account until account switching is tested because local entries persist on sign-out. The web preview only demonstrates the buttons.

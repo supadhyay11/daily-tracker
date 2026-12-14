@@ -1,9 +1,11 @@
 export type Habit = { id: string; name: string; days: number[]; time?: string; minutes?: number };
-export type Task = { id: string; title: string; date: string; done: boolean };
-export type Goal = { id: string; title: string; target: number; current: number; due?: string; habitId?: string };
+export type Task = { id: string; title: string; date: string; done: boolean; goalId?: string };
+export type Goal = { id: string; title: string; target: number; current: number; priority?: 'High' | 'Medium' | 'Low'; due?: string; habitId?: string };
 export type Journal = { id: string; date: string; title: string; body: string };
 export type Settings = {
   name: string;
+  priorities?: string[];
+  reminders?: Partial<typeof reminderDefaults>;
   onboarded: boolean;
   morning: string;
   evening: string;
@@ -29,7 +31,7 @@ export const defaultSettings: Settings = {
   onboarded: false,
   morning: '8:30 AM',
   evening: '8:30 PM',
-  habitReminders: true,
+  habitReminders: false,
   calendar: true,
   plus: false,
 };
@@ -42,6 +44,9 @@ export const suggestedHabits: Habit[] = [
   { id: 's2', name: 'Read 10 pages', days: ALL_DAYS, time: '9:00 PM' },
   { id: 's3', name: 'Stretch & breathe', days: [1, 3, 5], minutes: 5 },
   { id: 's4', name: 'Glass of water on waking', days: ALL_DAYS, time: '8:00 AM' },
+  { id: 's6', name: 'Phone-free family time', days: ALL_DAYS, minutes: 15 },
+  { id: 's7', name: 'One focused work block', days: WEEKDAYS, minutes: 25 },
+  { id: 's8', name: 'A quiet minute', days: ALL_DAYS, minutes: 1 },
   { id: 's5', name: 'Screen-free wind down', days: ALL_DAYS, time: '10:00 PM' },
 ];
 
@@ -67,4 +72,11 @@ export const parseTime = (t: string) => {
 export const keyToDate = (k: string) => {
   const [y, m, d] = k.split('-').map(Number);
   return new Date(y, m - 1, d);
+};
+
+export const reminderDefaults = {
+  paused: false, morningOn: true, eveningOn: true, weekends: true,
+  weekendMorning: '9:30 AM', weekendEvening: '8:30 PM',
+  quietStart: '10:00 PM', quietEnd: '7:00 AM', tasks: true, taskTime: '9:00 AM',
+  hydration: false, waterTime: '2:00 PM', weekly: false, weeklyTime: '6:00 PM',
 };

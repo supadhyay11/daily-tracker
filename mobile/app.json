@@ -30,6 +30,8 @@
       "versionCode": 1,
       "permissions": [
         "READ_CALENDAR",
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_DISTANCE",
         "POST_NOTIFICATIONS",
         "SCHEDULE_EXACT_ALARM"
       ]
@@ -39,7 +41,7 @@
     },
     "scheme": "antwise",
     "plugins": [
-      "expo-calendar",
+      ["expo-calendar", { "calendarPermission": "Show events from your iPhone calendars alongside habits and tasks. Antwise only reads events and never changes them." }],
       [
         "expo-notifications",
         {
@@ -57,7 +59,7 @@
       "backgroundColor": "#FAF8F5"
     },
     "extra": {
-      "eas": {}
+      "eas": { "projectId": "12893194-cff0-4167-b522-8fb552fefb95" }
     }
   }
 }

@@ -1,3 +1,5 @@
+import { authMessage } from './authMessage';
+import { facebookConfigured, facebookCredential } from './facebookAuth';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -16,6 +18,8 @@ type Ctx = {
   /** 'native' = real sign-in is possible; 'preview' = web preview, buttons are placeholders; 'none' = hide sign-in. */
   mode: 'native' | 'preview' | 'none';
   appleOk: boolean;
+  facebookOk: boolean;
+  signInFacebook: () => Promise<boolean>;
   googleOk: boolean;
   busy: boolean;
   error: string | null;
@@ -45,8 +49,9 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
   storeRef.current = store;
 
   const native = Platform.OS !== 'web';
+  const facebookOk = native && facebookConfigured;
   const googleOk = native && googleConfigured;
-  const mode: Ctx['mode'] = Platform.OS === 'web' ? 'preview' : appleOk || googleOk ? 'native' : 'none';
+  const mode: Ctx['mode'] = Platform.OS === 'web' ? 'preview' : appleOk || googleOk || facebookOk ? 'native' : 'none';
 
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleOk).catch(() => setAppleOk(false));
@@ -95,17 +100,19 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [user?.uid, store.sync.tick, flush]);
 
-  const wrap = async (fn: () => Promise<void>) => {
+  const signingIn = useRef(false);
+  const wrap = async (provider: string, fn: () => Promise<void>) => {
+    if (signingIn.current || busy) return false;
+    signingIn.current = true;
     setBusy(true); setError(null);
     try { await fn(); return true; }
     catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (!/cancel/i.test(msg) && !/ERR_REQUEST_CANCELED/.test(msg)) setError('Sign-in did not complete. Please try again.');
+      setError(authMessage(provider, e));
       return false;
-    } finally { setBusy(false); }
+    } finally { signingIn.current = false; setBusy(false); }
   };
 
-  const signInApple = () => wrap(async () => {
+  const signInApple = () => wrap('Apple', async () => {
     const raw = Crypto.randomUUID();
     const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
     const cred = await AppleAuthentication.signInAsync({
@@ -120,9 +127,13 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
     if (given && !storeRef.current.settings.name) storeRef.current.setSettings((x) => ({ ...x, name: given }));
   });
 
-  const signInGoogle = () => wrap(async () => {
+  const signInGoogle = () => wrap('Google', async () => {
     const idToken = await googleIdToken();
     await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+  });
+
+  const signInFacebook = () => wrap('Facebook', async () => {
+    await signInWithCredential(auth, await facebookCredential());
   });
 
   const signOut = async () => { await fbSignOut(auth); };
@@ -149,7 +160,7 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <C.Provider value={{ user, mode, appleOk, googleOk, busy, error, signInApple, signInGoogle, signOut, deleteAccount, syncing }}>
+    <C.Provider value={{ user, mode, appleOk, googleOk, facebookOk, signInFacebook, busy, error, signInApple, signInGoogle, signOut, deleteAccount, syncing }}>
       {children}
     </C.Provider>
   );

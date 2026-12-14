@@ -174,7 +174,7 @@ export function Chip({
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        minHeight: small ? 32 : 36, paddingHorizontal: space.md, borderRadius: radius.full,
+        minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.full,
         backgroundColor: on ? p.primaryContainer : p.surfaceContainer,
         borderWidth: on ? 1 : 0, borderColor: p.primary, alignItems: 'center', justifyContent: 'center',
       }}
@@ -194,7 +194,7 @@ export function DayDot({
       onPress={onPress}
       disabled={!onPress}
       style={{
-        width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+        width: 32, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
         backgroundColor: on ? p.primaryContainer : p.surfaceContainer,
         borderWidth: on ? 1 : 0, borderColor: p.primary,
       }}
@@ -217,7 +217,7 @@ export function Seg({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.id)}
-            style={{ flex: 1, minHeight: 36, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? p.surface : 'transparent' }}
+            style={{ flex: 1, minHeight: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? p.surface : 'transparent' }}
           >
             <T p={p} v="labelMd" color={on ? p.onSurface : p.onSurfaceVariant}>{o.label}</T>
           </Pressable>
@@ -273,8 +273,8 @@ export function Sheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.45)' }]} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={{ backgroundColor: p.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.md, paddingBottom: space.xl, gap: space.md, alignSelf: 'center', width: '100%', maxWidth: 480 }}>
+        <KeyboardAvoidingView style={{maxHeight:'92%'}} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={{ backgroundColor: p.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.md, paddingBottom: space.xl, gap: space.md, alignSelf: 'center', width: '100%', maxWidth: 480, flexShrink: 1 }}>
             <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: p.outlineVariant }} />
             {title ? <T p={p} v="headlineMd">{title}</T> : null}
             {children}

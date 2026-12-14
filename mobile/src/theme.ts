@@ -32,16 +32,16 @@ export type Palette = {
 };
 
 export const light: Palette = {
-  background: '#FAF8F5',
+  background: '#F9F7F1',
   surface: '#FFFFFF',
   surfaceLow: '#F5F1EB',
   surfaceContainer: '#EFEAE2',
-  primary: '#4F46E5',
+  primary: '#5147A6',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#EEF2FF',
-  onPrimaryContainer: '#312E81',
-  onSurface: '#1C1917',
-  onSurfaceVariant: '#57534E',
+  primaryContainer: '#E9E5F7',
+  onPrimaryContainer: '#322856',
+  onSurface: '#292635',
+  onSurfaceVariant: '#625D6D',
   outline: '#78716C',
   outlineVariant: '#E6E0D6',
   moodBg: mood.bg,
@@ -49,18 +49,18 @@ export const light: Palette = {
 };
 
 export const dark: Palette = {
-  background: '#121110',
-  surface: '#1E1C19',
-  surfaceLow: '#191714',
-  surfaceContainer: '#2B2824',
-  primary: '#A5B4FC',
+  background: '#151522',
+  surface: '#222234',
+  surfaceLow: '#1B1B2B',
+  surfaceContainer: '#303047',
+  primary: '#B9AEF5',
   onPrimary: '#1E1B4B',
-  primaryContainer: '#262452',
+  primaryContainer: '#393350',
   onPrimaryContainer: '#E0E7FF',
-  onSurface: '#F5F2ED',
-  onSurfaceVariant: '#A8A29E',
+  onSurface: '#F5F1F7',
+  onSurfaceVariant: '#BEB8CD',
   outline: '#78716C',
-  outlineVariant: '#37332E',
+  outlineVariant: '#3A394D',
   moodBg: mood.bgDark,
   dark: true,
 };
@@ -85,7 +85,7 @@ export const font = {
 };
 
 export const type = {
-  headlineLg: { fontFamily: font.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
+  headlineLg: { fontFamily: font.bold, fontSize: 28, lineHeight: 35, letterSpacing: -0.3 },
   headlineMd: { fontFamily: font.semibold, fontSize: 20, lineHeight: 26, letterSpacing: -0.2 },
   titleLg: { fontFamily: font.semibold, fontSize: 17, lineHeight: 24, letterSpacing: -0.1 },
   titleMd: { fontFamily: font.semibold, fontSize: 15, lineHeight: 20 },
