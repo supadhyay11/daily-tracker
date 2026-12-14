@@ -1,3 +1,4 @@
+import { authMessage } from './authMessage';
 import { facebookConfigured, facebookCredential } from './facebookAuth';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
@@ -100,22 +101,18 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
   }, [user?.uid, store.sync.tick, flush]);
 
   const signingIn = useRef(false);
-  const wrap = async (fn: () => Promise<void>) => {
+  const wrap = async (provider: string, fn: () => Promise<void>) => {
     if (signingIn.current || busy) return false;
     signingIn.current = true;
     setBusy(true); setError(null);
     try { await fn(); return true; }
     catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      const code = (e as { code?: string })?.code ?? '';
-      if (code === 'auth/account-exists-with-different-credential') {
-        setError('This email already has an account. Use your original sign-in method.');
-      } else if (!/cancel/i.test(code + msg)) setError('Sign-in did not complete. Please try again.');
+      setError(authMessage(provider, e));
       return false;
     } finally { signingIn.current = false; setBusy(false); }
   };
 
-  const signInApple = () => wrap(async () => {
+  const signInApple = () => wrap('Apple', async () => {
     const raw = Crypto.randomUUID();
     const hashed = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, raw);
     const cred = await AppleAuthentication.signInAsync({
@@ -130,12 +127,12 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
     if (given && !storeRef.current.settings.name) storeRef.current.setSettings((x) => ({ ...x, name: given }));
   });
 
-  const signInGoogle = () => wrap(async () => {
+  const signInGoogle = () => wrap('Google', async () => {
     const idToken = await googleIdToken();
     await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
   });
 
-  const signInFacebook = () => wrap(async () => {
+  const signInFacebook = () => wrap('Facebook', async () => {
     await signInWithCredential(auth, await facebookCredential());
   });
 

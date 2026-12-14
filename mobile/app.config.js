@@ -28,8 +28,15 @@ module.exports = () => {
       },
     ],
   );
-  const iosClient = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '';
-  if (process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID && iosClient) {
+  const clients = require('./google-clients.json');
+  const iosClient = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() || clients.ios;
+  const webClient = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || clients.web;
+  const valid = (value) => /^521984800225-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(value);
+  if (process.env.EAS_BUILD_PLATFORM === 'ios' && process.env.EAS_BUILD_PROFILE === 'production' &&
+      (!valid(iosClient) || !valid(webClient) || iosClient === webClient)) {
+    throw new Error('Set the distinct Google iOS and web client IDs for daily-tracker-9ddd5 before building for TestFlight.');
+  }
+  if (webClient && iosClient) {
     // iosUrlScheme is the reversed iOS client ID: com.googleusercontent.apps.<id>
     const id = iosClient.replace('.apps.googleusercontent.com', '');
     plugins.push([
