@@ -56,6 +56,12 @@ export function plan(
     if (r.weekly && dow === 0) add('week', r.weeklyTime, 'Take a look back at your week.');
     if (r.tasks && tasks.some((t) => !t.done && t.date === key))
       add('tasks', r.taskTime, 'You have plans for today. Take a look.');
+    if (r.tasks) for(const t of tasks){
+      if(t.done||t.date!==key||!t.time||t.reminderMinutes==null)continue;
+      const time=parseTime(t.time);if(!time)continue;
+      const n=time.h*60+time.m-t.reminderMinutes;
+      if(n>=0&&n<1440)add('tasks',`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'AM':'PM'}`,'A planned task is coming up.',t.id);
+    }
     if (settings.habitReminders)
       for (const h of habits) {
         if (!h.paused && !day?.skipped?.includes(h.id) && h.time && h.days.includes(dow) && !day?.done.includes(h.id))

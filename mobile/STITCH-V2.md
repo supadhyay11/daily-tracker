@@ -38,10 +38,10 @@ The 27 Stitch HTML references are design guidance for native Expo React Native s
 
 The native layout is adapted from Stitch, with details and forms presented as sheets where suitable. This is a first functional pass across the full design set. Visual and device acceptance are still required.
 
-- Calendar reads the calendars available on the phone (including Google if enabled there). External calendar writes, drag-and-drop time blocks, and recurring/per-task alarms are not implemented.
+- Calendar reads the calendars available on the phone (including Google if enabled there). External calendar writes and drag-and-drop time blocks are not implemented. Repeating tasks create their next occurrence when completed; optional per-task reminders honor quiet hours and the existing task reminder setting.
 - Build My Day is deterministic and respects timed calendar events. Preferred times are flexible and may shift if a block cannot fit. It does not use an AI service.
 - Life Balance uses estimated durations of tagged tasks and habits, not observed hours or medical measurements.
-- HealthKit and Health Connect currently read steps and distance only. Quantity/break habits, sleep, heart rate, and automatic habit completion from health readings are future extensions.
+- HealthKit and Health Connect currently read steps and distance only. Quantity and break habits support manual daily logging. Sleep, heart rate, and automatic habit completion from health readings are future extensions.
 - Google/Apple login integrations are preserved; Facebook requires provider configuration. Real purchases require RevenueCat and configured store products. No prices or trial eligibility are fabricated.
 - The subscription screen is available in previews and keeps existing entitlement behavior. Build My Day and Life Balance are available to all users in this pass; existing deeper insights/history and habit limits remain subject to Plus.
 - Native signing, TestFlight install, and Google Play install require verified signed builds, account authorization, and physical-device QA.

@@ -66,7 +66,7 @@ export function HealthScreen({
         }}
       >
         <View style={{ flex: 1, gap: space.xs }}>
-          <T p={p} v="headlineLg">
+          <Label p={p}>MIND & BODY</Label><T p={p} v="headlineLg">
             Well-being
           </T>
           <T p={p} v="bodyMd" color={p.onSurfaceVariant}>

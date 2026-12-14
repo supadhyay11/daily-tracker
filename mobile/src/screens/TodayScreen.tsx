@@ -9,7 +9,7 @@ import {useTodayMeetings,fmtTime} from '../calendar';
 import {byGoal,dueLabel} from '../goals';
 import {emptyDay,keyToDate} from '../data';
 import {Palette,mood} from '../theme';
-import {clock,daily,minute,Mode,Item,timetable} from '../planning';
+import {clock,daily,minute,Mode,Item,timetable,toggleTask,logHabit} from '../planning';
 
 const row={flexDirection:'row' as const,alignItems:'center' as const,gap:8};
 const spread={...row,justifyContent:'space-between' as const};
@@ -43,7 +43,7 @@ export function TodayScreen({p,onSettings,onReminders,onHistory,onPlan,onWrapUp,
  const timed=(x:Item)=>planning?slots[x.id]:day.slots?.[x.id]??x.preferred;
  const events=meetings.map(m=>({id:m.id,title:m.title,at:m.allDay?-1:offset(m.start),desc:(m.allDay?'All day':fmtTime(m.start))+' · '+(m.calendar||'Calendar'),item:undefined}));
  const timeline=[...events,...items.map(x=>({id:x.id,title:x.title,at:timed(x)??1500,desc:(timed(x)==null?'Flexible':clock(timed(x)!))+' · '+x.minutes+' min · '+(x.priority?x.priority+' · ':'')+x.kind,item:x}))].sort((a,b)=>a.at-b.at);
- const toggle=(x:Item)=>x.kind==='Task'?setTasks(ts=>ts.map(t=>t.id===x.id?{...t,done:!t.done}:t)):setToday(d=>({...d,done:d.done.includes(x.id)?d.done.filter(id=>id!==x.id):[...d.done,x.id]}));
+ const toggle=(x:Item)=>x.kind==='Task'?setTasks(ts=>toggleTask(ts,x.id)):setToday(d=>{const h=habits.find(h=>h.id===x.id);return h?logHabit(d,h,d.done.includes(x.id)?0:h.target??1):d});
  const pending=items.filter(x=>!x.done),done=items.length-pending.length;
  const active=goals.filter(g=>g.current<g.target).sort(byGoal).slice(0,2);
  const title=(label:string,action:string,press:()=>void)=><View style={spread}><T p={p} v="headlineMd" style={{flexShrink:1}}>{label}</T><Pressable accessibilityRole="button" onPress={press} style={{minHeight:44,justifyContent:'center'}}><T p={p} v="labelLg" color={p.primary}>{action}</T></Pressable></View>;
@@ -80,10 +80,10 @@ export function TodayScreen({p,onSettings,onReminders,onHistory,onPlan,onWrapUp,
  {!isToday?<><Btn p={p} kind="secondary" label="Back to today" onPress={()=>choose('')}/>{list}</>:<>
  <Card p={p} style={{gap:12,borderRadius:22}}>
  <View style={spread}><View style={row}><Icon name="wb-sunny" color={p.dark?'#FBBB4A':'#7E5700'} size={18}/><T p={p} v="labelLg">Your Daily Reset</T></View>
- <T p={p} v="labelMd" color={p.primary}>{notice||!settings.calendar?'Calendar off':free+' min open'}</T></View>
+ <T p={p} v="labelMd" color={p.primary}>{notice?'Calendar pending':!settings.calendar?'Calendar off':free+' min open'}</T></View>
  <T p={p} v="headlineMd">{!pending.length?'Make space for what matters.':'Let’s make today manageable.'}</T>
  <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{notice||(!settings.calendar?'Planning from your tasks and habits only.':busy.find(b=>b.start>=start)?'Next up · '+clock(busy.find(b=>b.start>=start)!.start)+' · '+busy.find(b=>b.start>=start)!.title:'No more timed events ahead.')}</T>
- <View style={{...row, gap:6}}>{['Events','Open tasks','Habits left'].map((t,i)=><View key={t} style={{flex:1,padding:9,backgroundColor:p.surfaceLow,borderRadius:13}}><T p={p} v="titleLg">{i===0?meetings.length:pending.filter(x=>x.kind===(i===1?'Task':'Habit')).length}</T><T p={p} v="labelMd" color={p.onSurfaceVariant}>{t}</T></View>)}</View>
+ <View style={{...row, gap:6}}>{['Events','Open tasks','Habits left'].map((t,i)=><View key={t} style={{flex:1,padding:9,backgroundColor:i===0?p.primaryContainer:i===1?(p.dark?'#382B14':'#FBF1DC'):(p.dark?'#223326':'#E4EFE5'),borderRadius:13}}><T p={p} v="titleLg">{i===0?meetings.length:pending.filter(x=>x.kind===(i===1?'Task':'Habit')).length}</T><T p={p} v="labelMd" color={p.onSurfaceVariant}>{t}</T></View>)}</View>
  <Btn p={p} label={day.slots?'Rebuild my day':'Build my day'} onPress={()=>{setSkip([]);open(true)}}/>
  </Card>
  <View>{title("Today’s focus",editing?'Done':'Edit',()=>edit(!editing))}

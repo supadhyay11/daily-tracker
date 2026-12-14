@@ -1,5 +1,5 @@
-export type Habit = { area?: import("./planning").Area; paused?:boolean; color?:string; id: string; name: string; days: number[]; time?: string; minutes?: number };
-export type Task = { time?:string; area?: import("./planning").Area; minutes?: number; priority?: "High"|"Medium"|"Low"; notes?: string; subtasks?: {title:string;done:boolean}[]; id: string; title: string; date: string; done: boolean; goalId?: string };
+export type Habit = { kind?:"build"|"break"; target?:number; unit?:string; area?: import("./planning").Area; paused?:boolean; color?:string; id: string; name: string; days: number[]; time?: string; minutes?: number };
+export type Task = { repeat?:"Daily"|"Weekly"|"Monthly"|"Yearly"; seriesId?:string; reminderMinutes?:number; time?:string; area?: import("./planning").Area; minutes?: number; priority?: "High"|"Medium"|"Low"; notes?: string; subtasks?: {title:string;done:boolean}[]; id: string; title: string; date: string; done: boolean; goalId?: string };
 export type Goal = { area?:import("./planning").Area; why?:string; milestones?:{title:string;done:boolean}[]; id: string; title: string; target: number; current: number; priority?: 'High' | 'Medium' | 'Low'; due?: string; habitId?: string };
 export type Journal = { id: string; date: string; title: string; body: string };
 export type Settings = {
@@ -17,6 +17,7 @@ export type Settings = {
 export type DayState = {
   slots?:Record<string,number>;
   skipped?:string[];
+  amounts?:Record<string,number>;
   resetDone?:boolean;
   energy?:number;
   done: string[]; // habit ids completed

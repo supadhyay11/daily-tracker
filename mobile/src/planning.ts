@@ -40,3 +40,30 @@ export function timetable(items:Item[],busy:Busy[],start:number,end:number,mode:
  }
  return {free,slots};
 }
+
+export function nextDate(key:string,repeat:NonNullable<Task['repeat']>):string{
+ const [y,m,d]=key.split('-').map(Number);
+ const date=new Date(y,m-1,d,12);
+ if(repeat==='Daily'||repeat==='Weekly')date.setDate(date.getDate()+(repeat==='Daily'?1:7));
+ else {
+ const month=m-1+(repeat==='Monthly'?1:12);
+ const last=new Date(y,month+1,0,12).getDate();
+ date.setFullYear(y,month,Math.min(d,last));
+ }
+ return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
+export function toggleTask(tasks:Task[],id:string):Task[]{
+ const t=tasks.find(x=>x.id===id);
+ if(!t)return tasks;
+ const list=tasks.map(x=>x.id===id?{...x,done:!x.done}:x);
+ if(t.done||!t.repeat||!t.date)return list;
+ const series=t.seriesId??t.id,date=nextDate(t.date,t.repeat);
+ if(list.some(x=>(x.seriesId??x.id)===series&&x.date===date))return list;
+ const nextId=series+'_'+date;
+ return [...list,{...t,id:nextId,seriesId:series,date,done:false,subtasks:t.subtasks?.map(x=>({...x,done:false}))}];
+}
+export function logHabit(day:DayState,habit:Habit,amount:number):DayState{
+ const target=habit.target??1;
+ const done=amount>=target;
+ return {...day,amounts:{...day.amounts,[habit.id]:amount},done:done?[...new Set([...day.done,habit.id])]:day.done.filter(x=>x!==habit.id)};
+}

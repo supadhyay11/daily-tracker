@@ -4,7 +4,7 @@ import {Btn,Card,Chip,Field,Icon,Label,Sheet,T,RoundButton} from '../components/
 import {DatePicker} from '../components/DatePicker';
 import {Task,uid} from '../data';
 import {dayKey} from '../storage';
-import {areas,clock} from '../planning';
+import {areas,clock,minute,toggleTask} from '../planning';
 import {priorities} from '../goals';
 import {useStore} from '../store';
 import {Palette} from '../theme';
@@ -24,7 +24,7 @@ export function TasksTab({p,focusSignal}:{p:Palette;focusSignal:number}){
  const task=tasks.find(t=>t.id===selected);
  const match=(t:Task,f:typeof filter)=>f==='Completed'?t.done:f==='All'?true:!t.done&&(f==='Today'?t.date===todayKey:f==='Upcoming'?t.date>todayKey:f==='Overdue'?!!t.date&&t.date<todayKey:!t.date);
  const items=tasks.filter(t=>match(t,filter)&&t.title.toLowerCase().includes(search.trim().toLowerCase())).sort((a,b)=>a.date.localeCompare(b.date)||priorities.indexOf(a.priority??'Medium')-priorities.indexOf(b.priority??'Medium'));
- const toggle=(id:string)=>setTasks(ts=>ts.map(t=>t.id===id?{...t,done:!t.done}:t));
+ const toggle=(id:string)=>setTasks(ts=>toggleTask(ts,id));
  const close=()=>{select(null);setCreate(false);edit(false)};
  return <>
  <Field p={p} value={search} onChangeText={setSearch} placeholder="Search tasks"/>
@@ -44,7 +44,7 @@ export function TasksTab({p,focusSignal}:{p:Palette;focusSignal:number}){
  <ScrollView contentContainerStyle={{gap:14}}>
  <View style={chips}><Chip p={p} on label={(task.priority??'Medium')+' priority'}/>{task.area&&<Chip p={p} label={task.area}/>}</View>
  <T p={p} v="headlineLg">{task.title}</T><T p={p} v="bodyMd">{task.notes||'No notes added.'}</T>
- <Card p={p} style={{gap:8}}><Label p={p}>Due date & time</Label><T p={p} v="titleMd">{task.date||'Someday'}{task.time?' · '+task.time:''}</T><Label p={p}>Estimated duration</Label><T p={p} v="titleMd">{task.minutes??20} minutes</T>{task.goalId&&<><Label p={p}>Linked goal</Label><T p={p} v="titleMd">{goals.find(g=>g.id===task.goalId)?.title??'Unavailable'}</T></>}</Card>
+ <Card p={p} style={{gap:8}}><Label p={p}>Due date & time</Label><T p={p} v="titleMd">{task.date||'Someday'}{task.time?' · '+task.time:''}</T>{task.repeat&&<Label p={p}>Repeats {task.repeat.toLowerCase()}</Label>}{task.reminderMinutes!=null&&<Label p={p}>Reminder · {task.reminderMinutes} min before preferred time</Label>}<Label p={p}>Estimated duration</Label><T p={p} v="titleMd">{task.minutes??20} minutes</T>{task.goalId&&<><Label p={p}>Linked goal</Label><T p={p} v="titleMd">{goals.find(g=>g.id===task.goalId)?.title??'Unavailable'}</T></>}</Card>
  <Label p={p}>Subtasks · {task.subtasks?.filter(x=>x.done).length??0}/{task.subtasks?.length??0}</Label>
  {task.subtasks?.map((x,i)=><Pressable key={i} accessibilityRole="checkbox" accessibilityState={{checked:x.done}} style={{...row,minHeight:44}} onPress={()=>setTasks(ts=>ts.map(t=>t.id===task.id?{...t,subtasks:t.subtasks?.map((y,j)=>i===j?{...y,done:!y.done}:y)}:t))}><Icon name={x.done?'check-circle':'radio-button-unchecked'} color={p.primary}/><T p={p} v="bodyMd" style={{flex:1}}>{x.title}</T></Pressable>)}
  </ScrollView><Btn p={p} label={task.done?'Mark incomplete':'Mark task complete'} onPress={()=>{toggle(task.id);close()}}/><Btn p={p} kind="secondary" label="Edit task" onPress={()=>edit(true)}/>
@@ -57,6 +57,8 @@ function TaskEditor({p,task,onClose,onSaved}:{p:Palette;task?:Task;onClose:()=>v
  const [notes,setNotes]=useState(task?.notes??'');
  const [date,setDate]=useState(task?.date??dayKey());
  const [time,setTime]=useState(task?.time??'');
+ const [repeat,setRepeat]=useState(task?.repeat);
+ const [reminder,setReminder]=useState(task?.reminderMinutes);
  const [duration,setDuration]=useState(String(task?.minutes??20));
  const [priority,setPriority]=useState<Task['priority']>(task?.priority??'Medium');
  const [area,setArea]=useState(task?.area);
@@ -64,10 +66,10 @@ function TaskEditor({p,task,onClose,onSaved}:{p:Palette;task?:Task;onClose:()=>v
  const [subtasks,setSubtasks]=useState(task?.subtasks??[]);
  const [step,setStep]=useState('');
  const [confirm,setConfirm]=useState(false);
- const valid=title.trim()&&Number.isInteger(+duration)&&+duration>=1&&+duration<=720;
+ const valid=title.trim()&&(!date||!time||minute(time)!=null)&&Number.isInteger(+duration)&&+duration>=1&&+duration<=720;
  const save=()=>{
  if(!valid)return;
- const next:Task={...task,id:task?.id??uid(),title:title.trim(),notes,date,time:date?time||undefined:undefined,minutes:+duration,priority,area,goalId,subtasks:step.trim()?[...subtasks,{title:step.trim(),done:false}]:subtasks,done:task?.done??false};
+ const next:Task={...task,id:task?.id??uid(),title:title.trim(),notes,date,time:date?time||undefined:undefined,minutes:+duration,priority,area,goalId,repeat:date?repeat:undefined,reminderMinutes:date&&time?reminder:undefined,subtasks:step.trim()?[...subtasks,{title:step.trim(),done:false}]:subtasks,done:task?.done??false};
  setTasks(ts=>task?ts.map(t=>t.id===task.id?next:t):[...ts,next]);
  if(task&&(task.date!==next.date||task.time!==next.time||task.minutes!==next.minutes))setDays(ds=>{const day=ds[task.date];if(!day?.slots)return ds;const slots={...day.slots};delete slots[task.id];return {...ds,[task.date]:{...day,slots}}});
  onSaved(next);
@@ -78,7 +80,7 @@ function TaskEditor({p,task,onClose,onSaved}:{p:Palette;task?:Task;onClose:()=>v
  <Label p={p}>Notes</Label><Field p={p} multiline value={notes} onChangeText={setNotes} placeholder="Add a little context"/>
  <Label p={p}>Priority</Label><View style={chips}>{priorities.map(x=><Chip key={x} p={p} label={x} on={priority===x} onPress={()=>setPriority(x)}/>)}</View>
  <Label p={p}>Date</Label><DatePicker p={p} value={date} change={setDate} optional/>
- {date&&<><Label p={p}>Preferred time</Label><View style={chips}>{times.map(x=><Chip key={x} p={p} label={x||'Flexible'} on={time===x} onPress={()=>setTime(x)}/>)}</View></>}
+ {date&&<><Label p={p}>Preferred time</Label><View style={chips}>{times.map(x=><Chip key={x} p={p} label={x||'Flexible'} on={time===x} onPress={()=>setTime(x)}/>)}</View><Field p={p} value={time} onChangeText={setTime} placeholder='Custom time, e.g. 10:15 AM'/><Label p={p}>Repeat after completion</Label><View style={chips}>{(['Daily','Weekly','Monthly','Yearly'] as const).map(x=><Chip p={p} key={x} label={x} on={repeat===x} onPress={()=>setRepeat(repeat===x?undefined:x)}/>)}</View>{time&&<><Label p={p}>Reminder before preferred time (minutes)</Label><View style={chips}>{[0,5,15,30,60].map(x=><Chip p={p} key={x} label={String(x)} on={reminder===x} onPress={()=>setReminder(reminder===x?undefined:x)}/>)}</View></>}</>}
  <Label p={p}>Duration (minutes)</Label><Field p={p} value={duration} onChangeText={x=>setDuration(x.replace(/[^0-9]/g,''))} placeholder="20"/>
  <Label p={p}>Life area</Label><View style={chips}>{areas.map(x=><Chip key={x} p={p} label={x} on={area===x} onPress={()=>setArea(area===x?undefined:x)}/>)}</View>
  <Label p={p}>Linked goal</Label><View style={chips}>{goals.map(g=><Chip key={g.id} p={p} label={g.title} on={goalId===g.id} onPress={()=>setGoalId(goalId===g.id?undefined:g.id)}/>)}{!goals.length&&<T p={p} v="bodyMd">Create a goal in Plan to link it.</T>}</View>

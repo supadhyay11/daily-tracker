@@ -90,3 +90,19 @@ test('recovery mode leaves larger gaps, explicit skips stay flexible',()=>{
  assert.equal(result.slots.c,undefined);
  assert.equal(minute('12:30 AM'),30);assert.equal(clock(720),'12:00 PM');
 });
+test('repeating task generates exactly one next occurrence and resets subtasks',()=>{
+ const {toggleTask,nextDate}=require('../src/planning.ts');
+ assert.equal(nextDate('2027-01-31','Monthly'),'2027-02-28');
+ assert.equal(nextDate('2028-02-29','Yearly'),'2029-02-28');
+ const t={id:'t',title:'Renew',date:'2028-02-29',repeat:'Yearly',done:false,subtasks:[{title:'Review',done:true}]};
+ let list=toggleTask([t],'t');
+ assert.equal(list.length,2);assert.equal(list[1].date,'2029-02-28');
+ assert.equal(list[1].subtasks[0].done,false);
+ list=toggleTask(toggleTask(list,'t'),'t');assert.equal(list.length,2);
+});
+test('quantity completion is based on target and can be corrected',()=>{
+ const {logHabit}=require('../src/planning.ts');const h={id:'r',target:10};
+ let d=logHabit({done:[]},h,5);assert.deepEqual(d.done,[]);assert.equal(d.amounts.r,5);
+ d=logHabit(d,h,10);assert.deepEqual(d.done,['r']);
+ d=logHabit(d,h,9);assert.deepEqual(d.done,[]);
+});

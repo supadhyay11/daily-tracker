@@ -3,6 +3,7 @@ import * as N from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { dayKey } from './storage';
 import { useStore } from './store';
+import {logHabit} from './planning';
 import { plan, quiet } from './reminderPlan';
 
 const phone = Platform.OS !== 'web';
@@ -54,7 +55,7 @@ export function useReminders(open: (kind: string) => void) {
       )
         return;
       if (event.actionIdentifier === 'done') {
-        s.setToday((d) => (d.done.includes(item) ? d : { ...d, done: [...d.done, item] }));
+        s.setToday(d=>{const h=s.habits.find(h=>h.id===item);return h&&!d.done.includes(item)?logHabit(d,h,h.target??1):d});
       } else if (event.actionIdentifier === 'later') {
         const at = Date.now() + 600000;
         setSnoozes((old) => ({ ...old, [item]: at }));
