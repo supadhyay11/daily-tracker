@@ -24,7 +24,7 @@ import { Privacy } from './src/Privacy';
 import {NotificationsScreen} from './src/screens/Notifications';
 import { Reminders } from './src/screens/Reminders';
 import { useReminders } from './src/notifications';
-import { space, usePalette } from './src/theme';
+import { space, usePalette, light } from './src/theme';
 
 type Tab = 'today' | 'plan' | 'health' | 'insights';
 type PlanTab = 'tasks' | 'habits' | 'goals' | 'calendar';
@@ -144,8 +144,8 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
-  if (!loaded) return <View style={{ flex: 1 }} />;
+  const [loaded, fontError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
+  if (Platform.OS !== 'web' && !loaded && !fontError) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8F8F5' }}><T p={light} v="headlineMd">Loading Antwise…</T></View>;
   return (
     <PhoneFrame>
       <SafeAreaProvider>
