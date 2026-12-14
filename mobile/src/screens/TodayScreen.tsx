@@ -7,7 +7,7 @@ import {useCloud} from '../cloud';
 import {useStore} from '../store';
 import {useTodayMeetings,fmtTime} from '../calendar';
 import {byGoal,dueLabel} from '../goals';
-import {emptyDay,keyToDate} from '../data';
+import {emptyDay,keyToDate,uid,Task} from '../data';
 import {Palette,mood} from '../theme';
 import {clock,daily,minute,Mode,Item,timetable,toggleTask,logHabit} from '../planning';
 
@@ -28,6 +28,16 @@ export function TodayScreen({p,onSettings,onReminders,onHistory,onPlan,onWrapUp,
  const [mode,setMode]=useState<Mode>('Balanced');
  const [energy,setEnergy]=useState(today.energy??1);
  const [skip,setSkip]=useState<string[]>([]);
+ const [newTitle,setNewTitle]=useState('');
+ const [newMinutes,setNewMinutes]=useState('20');
+ const [newPriority,setNewPriority]=useState<NonNullable<Task['priority']>>('Medium');
+ const validNewTask=!!newTitle.trim()&&Number.isInteger(+newMinutes)&&+newMinutes>=1&&+newMinutes<=720;
+ const addToDay=()=>{
+   if(!validNewTask)return;
+   const task:Task={id:uid(),title:newTitle.trim(),date:todayKey,done:false,minutes:+newMinutes,priority:newPriority};
+   setTasks(ts=>[...ts,task]);setNewTitle('');setNewMinutes('20');setNewPriority('Medium');
+ };
+
  const [editing,edit]=useState(false);
  const [collapsed,collapse]=useState(false);
  useEffect(()=>{const tick=()=>setNow(new Date());const timer=setInterval(tick,30000);const sub=AppState.addEventListener('change',s=>{if(s==='active')tick()});return()=>{clearInterval(timer);sub.remove()}},[]);
@@ -58,13 +68,23 @@ export function TodayScreen({p,onSettings,onReminders,onHistory,onPlan,onWrapUp,
  {!timeline.length&&<T p={p} v="bodyMd" style={{paddingVertical:14}}>Nothing scheduled yet.</T>}
  {planning&&!pending.length&&<Btn p={p} kind="quiet" label="Add a task in Plan" onPress={()=>onPlan('tasks')}/>}
  </Card>;
- if(planning)return <View style={{flex:1}}><Header p={p} title="Build my day" onBack={()=>open(false)}/><ScrollView contentContainerStyle={content}>
+ if(planning)return <View style={{flex:1}}><Header p={p} title="Build my day" onBack={()=>open(false)}/><ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
  <T p={p} v="labelLg" color={p.primary}>{free} min open before {clock(end)}</T>{end<=start&&<T p={p} v="bodyMd">Your planning window has ended for today. Adjust your rhythm in Settings or plan tomorrow from Plan.</T>}
  <T p={p} v="headlineMd">How are you feeling today?</T>
  <View style={{...row,flexWrap:'wrap'}}>{['Low energy','Normal','Energized'].map((t,i)=><Chip p={p} key={t} label={t} on={energy===i} onPress={()=>{setEnergy(i);setToday(d=>({...d,energy:i}));setMode((['Recovery','Balanced','Focus'] as const)[i])}}/>)}</View>
  <View style={{...row,flexWrap:'wrap'}}>{(['Balanced','Focus','Recovery'] as const).map(m=><Chip key={m} p={p} label={m} on={m===mode} onPress={()=>setMode(m)}/>)}</View>
  <Card p={p} tone="primary" style={{gap:8}}><T p={p} v="titleMd">{mode==='Focus'?'Tasks first':mode==='Recovery'?'Habits first':'High priorities first'} · {(mode==='Recovery'?15:5)+(energy===0?10:0)} min breaks</T>
  <T p={p} v="bodyMd">{settings.calendar&&!notice&&!demo?'Timed calendar events stay in place.':'Calendar availability is unverified.'} Tap an activity to leave it flexible. Accepting replaces today’s Antwise time blocks only.</T></Card>
+ <Card p={p} style={{gap:10}}>
+ <T p={p} v="headlineMd">Add a task for today</T>
+ <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Make room for something you need to do. New tasks are saved to your plan and included in the schedule if they fit.</T>
+ <Field p={p} value={newTitle} onChangeText={setNewTitle} placeholder="What do you need to do?"/>
+ <T p={p} v="labelMd">Duration (minutes)</T>
+ <Field p={p} value={newMinutes} onChangeText={v=>setNewMinutes(v.replace(/[^0-9]/g,''))} placeholder="20"/>
+ <T p={p} v="labelMd">Priority</T>
+ <View style={{...row,flexWrap:'wrap'}}>{(['High','Medium','Low'] as const).map(v=><Chip p={p} key={v} label={v} on={newPriority===v} onPress={()=>setNewPriority(v)}/>)}</View>
+ <Btn p={p} kind="secondary" label="+ Add to my day" disabled={!validNewTask} onPress={addToDay}/>
+ </Card>
  <T p={p} v="headlineMd">Suggested schedule</T>{list}
  <Btn p={p} label="Accept plan" disabled={!Object.keys(slots).length||notice==='Reading calendars…'} onPress={()=>{setToday(d=>({...d,slots,energy}));open(false);collapse(false)}}/>
  </ScrollView></View>
