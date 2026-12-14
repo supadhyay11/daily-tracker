@@ -14,6 +14,10 @@ const focus = [
   ['Family', 'Who would you like to spend time with?', 's6'],
   ['Personal growth', 'What would you like to learn today?', 's2'],
   ['Career', 'What deserves your full attention?', 's7'],
+  ['Friends', 'Who could you connect with today?', 's6'],
+  ['Hobbies & creativity','Make space for something you enjoy.', 's2'],
+  ['Sleep & recovery','How can you wind down gently?', 's5'],
+  ['Financial goals','What small step would give you peace of mind?', 's7'],
   ['Mindfulness', 'When could you take a quiet minute?', 's8'],
 ];
 export function promptFor(values: string[] = []) {

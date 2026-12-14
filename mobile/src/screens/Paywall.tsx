@@ -16,7 +16,7 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
   useEffect(() => { if (purchasesConfigured) loadPlans().then(plans => { setReal(plans); if (plans.length) setPlan(plans[0].id); }).catch(() => {}); }, []);
 
   const say = (t: string, m: string) => (Platform.OS === 'web' ? window.alert(`${t}\n\n${m}`) : Alert.alert(t, m));
-  const perks = ['Track more than five habits', 'Explore patterns in your mood and routines', 'Look back through your full history'];
+  const perks = ['Unlimited habits and full history', 'Explore deeper patterns in your mood and routines', 'See your full habit consistency view'];
   const buy = async () => {
     if (purchasesConfigured) {
       const chosen = real.find((r) => r.id === plan);
@@ -58,7 +58,7 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
     <View style={{ flex: 1 }}>
       <Header p={p} onBack={onClose} backIcon="close" title="Antwise Plus" />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 40, gap: space.md }}>
-        <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>A calmer view of your patterns</T>
+        <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>Make every day feel intentional.</T>
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{!paywallEnabled ? 'Plus is unlocked in this build. You have no payments or automatic renewals through this preview.' : purchasesConfigured ? 'Choose a plan to unlock Plus.' : 'Preview only. No payment will be taken.'}</T>
         <Card p={p} style={{ gap: space.sm }}>
           {perks.map((x) => (
@@ -69,7 +69,7 @@ export function Paywall({ p, onClose }: { p: Palette; onClose: () => void }) {
         </Card>
         {!paywallEnabled ? <Card p={p} tone="primary" style={{gap:8}}>
           <T p={p} v="titleLg">Subscription preview</T>
-          <T p={p} v="bodyMd">Monthly and annual plans are planned. Purchases are unavailable in this build.</T>
+          <T p={p} v="bodyMd">Monthly and annual plans are planned. Purchases are unavailable in this build; Plus features are unlocked.</T>
         </Card> : <>
           {purchasesConfigured && real.map(r => <Opt key={r.id} id={r.id} title={{annual:'Annual',monthly:'Monthly',lifetime:'Lifetime'}[r.id]}
             sub={{annual:'Renews yearly',monthly:'Renews monthly',lifetime:'One-time purchase'}[r.id]} price={r.price}/>)}

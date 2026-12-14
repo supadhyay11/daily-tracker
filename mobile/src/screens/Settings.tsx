@@ -1,3 +1,4 @@
+import {ActivityCard} from "../components/ActivityCard";
 import React, { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native';
 import { Btn, Card, Chip, Field, Header, Icon, IconName, Label, Sheet, T } from '../components/ui';
@@ -45,7 +46,7 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
   const Div = () => <View style={{ height: 1, backgroundColor: p.outlineVariant }} />;
   return (
     <View style={{ flex: 1 }}>
-      <Header p={p} title="Profile" onBack={onBack} />
+      <Header p={p} title="Profile & settings" onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 60, gap: space.md }}>
         <Card p={p} style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.lg }}>
           <Avatar p={p} />
@@ -54,10 +55,11 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
           <Chip p={p} label={settings.name.trim() ? 'Edit name' : 'Add name'} on onPress={() => { setDraft(settings.name); setEditName(true); }} />
         </Card>
 
+        <Card p={p} tone="primary" style={{gap:8}}><T p={p} v="headlineMd">Antwise Plus</T><T p={p} v="bodyMd">Make every day feel intentional with planning and deeper insights.</T><Btn p={p} label="Explore Plus" onPress={onPaywall}/></Card>
         <Journey p={p} onHistory={onHistory}/>
         <Card p={p}><Priorities p={p}/></Card>
         <Card p={p}>
-          <Row label="Reminders" icon="notifications-none" onPress={onReminders} right={<Icon name="chevron-right" size={22} color={p.primary}/>}/>
+          <Row label="Daily rhythm & reminders" icon="notifications-none" onPress={onReminders} right={<Icon name="chevron-right" size={22} color={p.primary}/>}/>
           {Platform.OS !== 'web' && <>
             <Div/><Row label="App lock" icon="lock-outline" right={<LockSwitch/>}/>
             <Label p={p}>Unlock with biometrics or your device passcode after leaving Antwise.</Label>
@@ -67,9 +69,10 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
           {cloud.mode !== 'none' && (
             <Row label="Account"
               right={cloud.user
-                ? <T p={p} v="labelMd" color={p.onSurfaceVariant}>{cloud.syncing ? 'Syncing…' : 'Synced'}</T>
+                ? <T p={p} v="labelMd" color={p.onSurfaceVariant}>{cloud.syncError?'Sync pending':cloud.syncing ? 'Syncing…' : 'Signed in'}</T>
                 : <Pressable onPress={onSignIn}><T p={p} v="labelMd" color={p.primary}>Sign in</T></Pressable>} />
           )}
+          {cloud.user&&cloud.syncError&&<Card p={p} tone="low" style={{gap:8}}><T p={p} v="bodyMd">Cloud sync unavailable. Your changes are saved locally.</T><Btn p={p} kind="secondary" label="Retry sync" onPress={cloud.retrySync}/></Card>}
           {cloud.mode !== 'none' && <Div />}
           <Row label="Subscription" onPress={onPaywall}
               right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><T p={p} v="labelMd" color={p.primary}>{!paywallEnabled ? 'Plus preview' : s.plus ? 'Antwise Plus' : 'Free plan'}</T><Icon name="chevron-right" size={20} color={p.onSurfaceVariant} /></View>} />
@@ -78,15 +81,16 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
         <Card p={p}>
           <Label p={p}>Appearance</Label>
           <View style={{ flexDirection: 'row', gap: space.xs, paddingTop: space.sm }}>
-            {(['auto', 'light', 'dark'] as ThemePref[]).map((t) => <Chip key={t} p={p} label={t[0].toUpperCase() + t.slice(1)} on={theme === t} onPress={() => setTheme(t)} />)}
+            {(['auto', 'light', 'dark'] as ThemePref[]).map((t) => <Chip key={t} p={p} label={t==="auto"?"System":t[0].toUpperCase() + t.slice(1)} on={theme === t} onPress={() => setTheme(t)} />)}
           </View>
         </Card>
 
         <Card p={p}>
-          <Row label="Phone calendar" right={<Switch value={settings.calendar} onValueChange={(v) => setSettings((x) => ({ ...x, calendar: v }))} trackColor={{ true: p.primary }} />} />
+          <Label p={p}>Health & calendar connections</Label><Row label="Device calendars" right={<Switch value={settings.calendar} onValueChange={(v) => setSettings((x) => ({ ...x, calendar: v }))} trackColor={{ true: p.primary }} />} />
           <T p={p} v="labelSm" color={p.onSurfaceVariant}>{Platform.OS === 'ios' ? 'Shows events from iPhone Calendar, including iCloud and any Google calendars enabled there. Antwise never writes to your calendar.' : 'Shows events from calendars on this device. Read-only.'}</T>
         </Card>
 
+        <ActivityCard p={p}/>
         <Card p={p}>
           <Row label="Export my data" icon="file-download" onPress={exportIt} right={<Icon name="chevron-right" size={20} color={p.onSurfaceVariant} />} />
           <Div />
@@ -97,13 +101,13 @@ export function SettingsScreen({ p, onBack, onPaywall, onReminders, onHistory, o
 
         {cloud.user ? <Btn p={p} kind="secondary" label="Sign out" onPress={async () => { await cloud.signOut(); say('Signed out', 'Your data stays on this device. Sign in again to keep syncing.'); }} /> : null}
 
-        <Card p={p} tone="low" style={{ gap: space.xs }}>
+        {(Platform.OS==="web"||__DEV__)&&<Card p={p} tone="low" style={{ gap: space.xs }}>
           <Label p={p}>Preview tools</Label>
           <Btn p={p} kind="quiet" label="Load 5 weeks of sample data" onPress={() => {
             if (!s.habits.length) return say('Add habits first', 'Sample data needs at least one habit. Add some in Plan.');
             s.setDays((d) => ({ ...sampleDays(s.habits), ...d })); say('Done', 'Sample history added. Check History and Insights.');
           }} />
-        </Card>
+        </Card>}
       </ScrollView>
 
       <Sheet p={p} visible={editName} onClose={() => setEditName(false)} title="Your name">

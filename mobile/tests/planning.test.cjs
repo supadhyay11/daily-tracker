@@ -63,3 +63,30 @@ test('disabled and denied calendars never query events', async()=>{
   assert.match(await runCalendar(api),/Allow calendar access/);
   assert.equal(calls,1);
 });
+
+const {timetable,daily,minute,clock}=require('../src/planning.ts');
+test('daily planner excludes completed, paused and skipped activities and avoids overlapping events',()=>{
+ const inputs=daily([{id:'task',title:'Task',date:'2026-12-14',minutes:60,priority:'High',done:false},
+ {id:'finished',title:'Done',date:'2026-12-14',done:true}],
+ [{id:'h',name:'Walk',days:[1],minutes:20},{id:'p',name:'Paused',days:[1],paused:true},{id:'s',name:'Skipped',days:[1]}],
+ {done:[],skipped:['s']},'2026-12-14',1);
+ assert.deepEqual(inputs.map(i=>i.id),['h','task','finished']);
+ const plan=timetable(inputs,[{id:'a',title:'Busy',start:540,end:600},{id:'b',title:'Busy',start:570,end:630}],480,720,'Focus',1);
+ assert.equal(plan.free,150);
+ assert.equal(plan.slots.task,480);
+ assert.equal(plan.slots.h,630);
+ assert.equal(plan.slots.finished,undefined);
+});
+test('no time blocks when the planning window has ended or an activity cannot fit',()=>{
+ const item={id:'x',title:'Big',kind:'Task',minutes:120,done:false};
+ assert.deepEqual(timetable([item],[],800,600,'Balanced',1),{free:0,slots:{}});
+ assert.deepEqual(timetable([item],[],480,540,'Balanced',1),{free:60,slots:{}});
+});
+test('recovery mode leaves larger gaps, explicit skips stay flexible',()=>{
+ const items=['a','b','c'].map(id=>({id,title:id,kind:'Habit',minutes:10,done:false}));
+ const result=timetable(items,[],480,600,'Recovery',0,['c']);
+ assert.equal(result.slots.a,480);
+ assert.equal(result.slots.b,515);
+ assert.equal(result.slots.c,undefined);
+ assert.equal(minute('12:30 AM'),30);assert.equal(clock(720),'12:00 PM');
+});

@@ -1,4 +1,6 @@
-import React from 'react';
+import React,{useState} from 'react';
+import {LifeBalance} from './LifeBalance';
+import {keyToDate} from '../data';
 import { ScrollView, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { Btn, Card, Header, Icon, Label, T } from '../components/ui';
@@ -13,8 +15,9 @@ const past = (n: number) => {
 };
 const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
-export function InsightsScreen({ p, onBack, onUpgrade }: { p: Palette; onBack: () => void; onUpgrade: () => void }) {
-  const { days, habits, plus } = useStore();
+export function InsightsScreen({ p, onBack, onUpgrade, onPlan }: { p: Palette; onBack: () => void; onUpgrade: () => void; onPlan?:()=>void }) {
+  const { days, habits, plus, tasks } = useStore();
+  const [balance,setBalance]=useState(false);
   const k30 = past(30);
   const withMood = k30.filter((k) => days[k]?.mood != null);
   const trend = withMood.map((k) => (days[k].mood as number) + 1);
@@ -30,18 +33,22 @@ export function InsightsScreen({ p, onBack, onUpgrade }: { p: Palette; onBack: (
 
   const k21 = past(21);
   const cons = k21.map((k) => {
-    const d = days[k]; if (!habits.length || !d) return 0;
-    return d.done.filter((id) => habits.some((h) => h.id === id)).length / habits.length;
+    const d = days[k], eligible=habits.filter(h=>!h.paused&&h.days.includes(keyToDate(k).getDay())&&!d?.skipped?.includes(h.id)); if (!eligible.length) return 0;
+    return eligible.filter(h=>d?.done.includes(h.id)).length / eligible.length;
   });
   const month = k21.length ? Math.round((avg(cons) || 0) * 100) : 0;
 
   const W = 326, H = 100;
   const pts = trend.map((v, i) => [trend.length === 1 ? W / 2 : (i / (trend.length - 1)) * (W - 16) + 8, H - 10 - ((v - 1) / 4) * (H - 20)]);
   
+  if(balance)return <LifeBalance p={p} onBack={()=>setBalance(false)} onPlan={onPlan}/>;
   return (
     <View style={{ flex: 1 }}>
       <Header p={p} title="Insights" onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: space.md, paddingBottom: 60, gap: space.md }}>
+        <Label p={p}>WEEKLY PATTERNS</Label>
+        <Card p={p} tone="primary" style={{gap:10}}><T p={p} v="headlineMd">Priorities vs. time spent</T><T p={p} v="bodyMd">See where your time goes across seven life areas.</T><Btn p={p} label="Explore Life Balance" onPress={()=>setBalance(true)}/></Card>
+        <Card p={p} style={{gap:8}}><T p={p} v="titleLg">Your energy & focus rhythm</T><View style={{flexDirection:'row',justifyContent:'space-between'}}>{past(7).map(k=><View key={k} style={{flex:1,alignItems:'center',gap:5}}><View style={{height:64,justifyContent:'flex-end'}}><View style={{height:days[k]?.energy!=null?20+20*days[k].energy!:4,width:18,borderRadius:5,backgroundColor:days[k]?.energy!=null?p.primary:p.outlineVariant}}/></View><Label p={p}>{keyToDate(k).toLocaleDateString(undefined,{weekday:'narrow'})}</Label></View>)}</View><Label p={p}>Energy from Daily Reset · {past(7).filter(k=>days[k]?.bigDone).length} days with focus complete.</Label></Card>
         {!plus && (
           <Card p={p} tone="primary" style={{ gap: space.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -74,7 +81,7 @@ export function InsightsScreen({ p, onBack, onUpgrade }: { p: Palette; onBack: (
             </>
           ) : (
             <T p={p} v="bodyLg" color={p.onSurfaceVariant}>
-              Keep logging your mood and habits. A pattern usually shows up after about two weeks, with at least 3 days each way.
+              Keep logging your mood and habits. A comparison needs at least three check-ins with and three without the habit. Patterns are associations, not causes.
             </T>
           )}
         </Card>

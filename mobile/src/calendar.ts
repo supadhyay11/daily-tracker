@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import * as Calendar from "expo-calendar";
 
-export type Meeting = { id: string; title: string; start: Date; calendar?: string; allDay?: boolean };
+export type Meeting = { id: string; title: string; start: Date; end?: Date; calendar?: string; allDay?: boolean };
 
 // Demo meetings for the web preview only. Phones read the device calendar.
 const demo = (): Meeting[] => {
@@ -77,7 +77,7 @@ export function useTodayMeetings(
               calendar: names.get(e.calendarId),
               allDay: e.allDay,
               title: e.title || "Untitled event",
-              start: new Date(e.startDate),
+              start: new Date(e.startDate), end: new Date(e.endDate),
             }))
             .sort((a, b) => a.start.getTime() - b.start.getTime()),
         );

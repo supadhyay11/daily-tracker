@@ -1,472 +1,100 @@
-import { byGoal, dueLabel, dueKey } from "../goals";
-import { Avatar, promptFor } from '../components/Profile';
-import React, { useEffect, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  TextInput,
-  View,
-  StyleSheet,
-  AppState,
-} from "react-native";
-import { Card, Icon, RoundButton, T, Btn, Field } from "../components/ui";
-import { fmtTime, useTodayMeetings } from "../calendar";
-import { DayState, Habit } from "../data";
-import { Palette, ThemePref, mood, radius, space, type } from "../theme";
-import { useStore } from "../store";
-type Props = {
-  p: Palette;
-  habits: Habit[];
-  day: DayState;
-  setDay: (f: (d: DayState) => DayState) => void;
-  theme: ThemePref;
-  onTheme: () => void;
-  onHistory: () => void;
-  onReminders: () => void;
-  onSettings: () => void;
-  onPlan: () => void;
-  onWrapUp: () => void;
-  showCalendar?: boolean;
-  name?: string;
-};
-export function TodayScreen({
-  p,
-  habits,
-  day,
-  setDay,
-  onHistory,
-  onReminders,
-  onSettings,
-  onPlan,
-  onWrapUp,
-  showCalendar = true,
-  name,
-}: Props) {
-  const { settings, tasks, goals, setGoals, setTasks, todayKey } = useStore();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60000);
-    const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") setNow(new Date());
-    });
-    return () => {
-      clearInterval(id);
-      sub.remove();
-    };
-  }, []);
-  const hour = now.getHours(),
-    evening = hour >= 18;
-  const greeting =
-    hour < 12 ? "Good morning" : evening ? "Good evening" : "Good afternoon";
-  const todays = habits.filter((h) => h.days.includes(now.getDay()));
-  const focus = goals.filter(g => g.current < g.target).sort(byGoal)[0];
-  const todayTasks = tasks.filter((t) => t.date === todayKey);
-  const done =
-    todays.filter((h) => day.done.includes(h.id)).length +
-    todayTasks.filter((t) => t.done).length;
-  const total = todays.length + todayTasks.length;
-  const { meetings, demo, notice } = useTodayMeetings(showCalendar);
-  const upcoming = meetings.filter((m) => !m.allDay && m.start >= now).slice(0, 3);
-  const row = {
-    flexDirection: "row" as const,
-    alignItems: "center" as const,
-    justifyContent: "space-between" as const,
-    gap: space.sm,
-  };
-  return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 18 }}
-    >
-      <View style={row}>
-        <T p={p} v="headlineMd" color={p.primary}>
-          antwise
-        </T>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <RoundButton
-            p={p}
-            icon="calendar-today"
-            label="History"
-            onPress={onHistory}
-          />
-          <RoundButton p={p} icon="notifications-none" label="Reminders" onPress={onReminders}/>
-          <Avatar p={p} onPress={onSettings}/>
-        </View>
-      </View>
-      <View style={{ gap: 4 }}>
-        <T p={p} v="labelMd" color={p.onSurfaceVariant}>
-          {now
-            .toLocaleDateString([], {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })
-            .toUpperCase()}
-        </T>
-        <T p={p} v="headlineLg">
-          {greeting}
-          {name ? ", " + name : ""}.
-        </T>
-        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-          {evening
-            ? "A moment to appreciate your day."
-            : promptFor(settings.priorities) ?? "Small steps. Better days."}
-        </T>
-      </View>
-      <Card
-        p={p}
-        tone="primary"
-        style={{ gap: 10, padding: 16, borderWidth: 0 }}
-      >
-        <View style={row}>
-          <T p={p} v="labelMd" color={p.primary}>
-            {evening
-              ? "YOUR EVENING RESET"
-              : hour < 12
-                ? "TODAY’S INTENTION"
-                : "YOUR DAILY FOCUS"}
-          </T>
-          <Icon name="auto-awesome" color={p.primary} size={20} />
-        </View>
-        <T p={p} v="headlineMd" color={p.onPrimaryContainer}>
-          {evening ? "Close the day kindly." : "Make today count."}
-        </T>
-        <View style={row}>
-          <TextInput
-            accessibilityLabel="Daily intention"
-            value={day.bigThing}
-            onChangeText={(bigThing) =>
-              setDay((d) => ({ ...d, bigThing, bigDone: false }))
-            }
-            placeholder="What matters most today?"
-            placeholderTextColor={p.onSurfaceVariant}
-            style={[
-              type.bodyLg,
-              {
-                color: p.onPrimaryContainer,
-                flex: 1,
-                minHeight: 44,
-                textDecorationLine: day.bigDone ? "line-through" : "none",
-              },
-            ]}
-          />
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel="Complete intention"
-            accessibilityState={{ checked: day.bigDone }}
-            disabled={!day.bigThing.trim()}
-            onPress={() => setDay((d) => ({ ...d, bigDone: !d.bigDone }))}
-            style={{
-              width: 44,
-              height: 44,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon
-              name={day.bigDone ? "check-circle" : "radio-button-unchecked"}
-              color={p.primary}
-              size={26}
-            />
-          </Pressable>
-        </View>
-        {evening && <Btn p={p} label="Reflect on my day" onPress={onWrapUp} />}
-      </Card>
-      {focus && <Card p={p} style={{gap:6}}>
-        <T p={p} v="labelMd" color={p.primary}>
-          {focus.priority ?? "Medium"} priority goal{dueKey(focus) ? " · " + dueLabel(focus,todayKey) : ""}
-        </T>
-        <T p={p} v="titleLg">{focus.title}</T>
-        <View style={row}>
-          <T p={p} v="bodyMd" style={{flex:1}}>{focus.current} of {focus.target}</T>
-          <Pressable accessibilityRole="button" accessibilityLabel={"Record progress for " + focus.title}
-            style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}}
-            onPress={() => setGoals(gs => gs.map(g => g.id === focus.id && g.current < g.target
-              ? {...g,current:g.current+1} : g))}>
-            <T p={p} v="labelMd" color={p.primary}>{focus.target===1 ? "Complete" : "Log +1"}</T>
-          </Pressable>
-        </View>
-      </Card>}
-      <View style={row}>
-        <T p={p} v="titleLg">
-          Today's essentials
-        </T>
-        <Pressable
-          onPress={onPlan}
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <T p={p} v="labelMd" color={p.primary}>
-            {total ? done + " of " + total : "Plan my day"}
-          </T>
-        </Pressable>
-      </View>
-      {!!total && (
-        <View
-          style={{
-            height: 5,
-            backgroundColor: p.outlineVariant,
-            borderRadius: 4,
-            overflow: "hidden",
-          }}
-        >
-          <View
-            style={{
-              height: 5,
-              width: (done / total) * 100 + "%",
-              backgroundColor: p.primary,
-              borderRadius: 4,
-            }}
-          />
-        </View>
-      )}
-      <Card p={p} style={{ paddingVertical: 4, gap: 0 }}>
-        {!total && (
-          <View style={{ paddingVertical: 12, gap: 8 }}>
-            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-              Nothing planned yet. Make room for one small thing.
-            </T>
-            <Btn p={p} label="Add an essential" onPress={onPlan} />
-          </View>
-        )}
-        {todays.map((h) => (
-          <Pressable
-            key={h.id}
-            accessibilityRole="checkbox"
-            accessibilityLabel={h.name}
-            accessibilityState={{ checked: day.done.includes(h.id) }}
-            onPress={() =>
-              setDay((d) => ({
-                ...d,
-                done: d.done.includes(h.id)
-                  ? d.done.filter((x) => x !== h.id)
-                  : [...d.done, h.id],
-              }))
-            }
-            style={[
-              row,
-              {
-                minHeight: 58,
-                borderBottomWidth: StyleSheet.hairlineWidth,
-                borderColor: p.outlineVariant,
-              },
-            ]}
-          >
-            <View
-              style={{
-                flex: 1,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-              }}
-            >
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 12,
-                  backgroundColor: p.primaryContainer,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Icon name="repeat" color={p.primary} size={20} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T
-                  p={p}
-                  v="bodyLg"
-                  style={{
-                    textDecorationLine: day.done.includes(h.id)
-                      ? "line-through"
-                      : "none",
-                  }}
-                >
-                  {h.name}
-                </T>
-                <T p={p} v="labelSm" color={p.onSurfaceVariant}>
-                  {h.minutes
-                    ? h.minutes + " min · Habit"
-                    : h.time || "Daily ritual"}
-                </T>
-              </View>
-            </View>
-            <Icon
-              name={
-                day.done.includes(h.id)
-                  ? "check-circle"
-                  : "radio-button-unchecked"
-              }
-              color={day.done.includes(h.id) ? p.primary : p.outline}
-              size={24}
-            />
-          </Pressable>
-        ))}
-        {todayTasks.map((t) => (
-          <Pressable
-            key={t.id}
-            accessibilityRole="checkbox"
-            accessibilityLabel={t.title}
-            accessibilityState={{ checked: t.done }}
-            onPress={() =>
-              setTasks((ts) =>
-                ts.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)),
-              )
-            }
-            style={[
-              row,
-              {
-                minHeight: 58,
-                borderBottomWidth: StyleSheet.hairlineWidth,
-                borderColor: p.outlineVariant,
-              },
-            ]}
-          >
-            <View
-              style={{
-                flex: 1,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 10,
-              }}
-            >
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 12,
-                  backgroundColor: p.surfaceContainer,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Icon name="checklist" color={p.primary} size={20} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <T
-                  p={p}
-                  v="bodyLg"
-                  style={{
-                    textDecorationLine: t.done ? "line-through" : "none",
-                  }}
-                >
-                  {t.title}
-                </T>
-                <T p={p} v="labelSm" color={p.onSurfaceVariant}>
-                  {goals.find(g => g.id === t.goalId)?.title ?? "Task"}
-                </T>
-              </View>
-            </View>
-            <Icon
-              name={t.done ? "check-circle" : "radio-button-unchecked"}
-              color={t.done ? p.primary : p.outline}
-              size={24}
-            />
-          </Pressable>
-        ))}
-      </Card>
-      {showCalendar && (
-        <>
-          <View style={row}>
-            <T p={p} v="titleLg">
-              Coming up
-            </T>
-            {demo && (
-              <T p={p} v="labelSm" color={p.onSurfaceVariant}>
-                Preview events
-              </T>
-            )}
-          </View>
-          <Card p={p} tone="low" style={{ gap: 10 }}>
-            {upcoming.length ? (
-              upcoming.map((m) => (
-                <View key={m.id} style={row}>
-                  <Icon name="event" color={p.primary} />
-                  <View style={{ flex: 1 }}>
-                    <T p={p} v="titleMd">
-                      {m.title}
-                    </T>
-                    <T p={p} v="labelMd" color={p.onSurfaceVariant}>
-                      {fmtTime(m.start)}
-                    </T>
-                  </View>
-                </View>
-              ))
-            ) : (
-              <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-                {notice || "No upcoming timed events."}
-              </T>
-            )}
-          </Card>
-        </>
-      )}
-      <Card p={p} tone="low" style={{ gap: 10, borderWidth: 0 }}>
-        <T p={p} v="titleLg">
-          How are you feeling?
-        </T>
-        <View style={{ flexDirection: "row", gap: 4 }}>
-          {mood.icons.map((ic, i) => (
-            <Pressable
-              key={ic}
-              accessibilityRole="button"
-              accessibilityLabel={mood.labels[i]}
-              accessibilityState={{ selected: day.mood === i }}
-              onPress={() =>
-                setDay((d) => ({ ...d, mood: d.mood === i ? undefined : i }))
-              }
-              style={{
-                flex: 1,
-                minHeight: 64,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: p.moodBg[i],
-                borderWidth: day.mood === i ? 2 : 0,
-                borderColor: mood.colors[i],
-              }}
-            >
-              <Icon name={ic} color={mood.colors[i]} size={26} />
-              <T p={p} v="labelSm">
-                {mood.labels[i]}
-              </T>
-            </Pressable>
-          ))}
-        </View>
-        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-          {day.mood == null
-            ? "Whatever you’re feeling is welcome here."
-            : "Thanks for taking a moment for yourself."}
-        </T>
-      </Card>
-      <Card p={p} style={{ gap: 8 }}>
-        <T p={p} v="titleMd">
-          One good thing today
-        </T>
-        <Field
-          p={p}
-          value={day.gratitude}
-          onChangeText={(gratitude) => setDay((d) => ({ ...d, gratitude }))}
-          placeholder="Something I’m grateful for…"
-        />
-      </Card>
-      <Card p={p} style={row}>
-        <View style={{ flex: 1 }}>
-          <T p={p} v="titleMd">
-            Water
-          </T>
-          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-            {day.water.toLocaleString()} ml logged
-          </T>
-        </View>
-        <Btn
-          p={p}
-          kind="secondary"
-          label="+250 ml"
-          onPress={() => setDay((d) => ({ ...d, water: d.water + 250 }))}
-        />
-      </Card>
-      {!evening && (
-        <Btn p={p} kind="quiet" label="Reflect on my day" onPress={onWrapUp} />
-      )}
-    </ScrollView>
-  );
+import React,{useState,useEffect} from 'react';
+import {View,Pressable,ScrollView,AppState} from 'react-native';
+import {Avatar} from '../components/Profile';
+import {Btn,Card,Chip,Field,Header,Icon,ProgressRing,RoundButton,T} from '../components/ui';
+import {dayKey} from '../storage';
+import {useCloud} from '../cloud';
+import {useStore} from '../store';
+import {useTodayMeetings,fmtTime} from '../calendar';
+import {byGoal,dueLabel} from '../goals';
+import {emptyDay,keyToDate} from '../data';
+import {Palette,mood} from '../theme';
+import {clock,daily,minute,Mode,Item,timetable} from '../planning';
+
+const row={flexDirection:'row' as const,alignItems:'center' as const,gap:8};
+const spread={...row,justifyContent:'space-between' as const};
+const content={padding:16,paddingBottom:36,gap:16};
+export function MoodRow({p}:{p:Palette}){
+ const {today,setToday}=useStore();
+ return <View style={spread}>{mood.icons.map((icon,i)=><Pressable key={icon} accessibilityRole="button" accessibilityLabel={mood.labels[i]} accessibilityState={{selected:today.mood===i}} onPress={()=>setToday(d=>({...d,mood:i}))} style={{flex:1,alignItems:'center',paddingVertical:9,gap:4,borderRadius:16,backgroundColor:p.moodBg[i],borderWidth:2,borderColor:today.mood===i?p.primary:'transparent'}}>
+ <Icon name={icon} color={p.dark?p.onSurface:mood.colors[i]} size={24}/><T p={p} v="labelSm">{mood.labels[i]}</T></Pressable>)}</View>
+}
+export function TodayScreen({p,onSettings,onReminders,onHistory,onPlan,onWrapUp,onHealth}:{p:Palette;onSettings:()=>void;onReminders:()=>void;onHistory:()=>void;onPlan:(tab:'tasks'|'habits'|'goals'|'calendar')=>void;onWrapUp:()=>void;onHealth:()=>void}){
+ const cloud=useCloud();
+ const {settings,days,today,todayKey,setToday,tasks,setTasks,habits,goals,setGoals}=useStore();
+ const [now,setNow]=useState(new Date());
+ const [picked,choose]=useState('');
+ const [planning,open]=useState(false);
+ const [mode,setMode]=useState<Mode>('Balanced');
+ const [energy,setEnergy]=useState(today.energy??1);
+ const [skip,setSkip]=useState<string[]>([]);
+ const [editing,edit]=useState(false);
+ const [collapsed,collapse]=useState(false);
+ useEffect(()=>{const tick=()=>setNow(new Date());const timer=setInterval(tick,30000);const sub=AppState.addEventListener('change',s=>{if(s==='active')tick()});return()=>{clearInterval(timer);sub.remove()}},[]);
+ useEffect(()=>{choose('');open(false);setSkip([])},[todayKey]);
+ const key=picked||todayKey,date=keyToDate(key),isToday=key===todayKey,day=days[key]??emptyDay;
+ const items=daily(tasks,habits,day,key,date.getDay());
+ const {meetings,notice,demo}=useTodayMeetings(settings.calendar,date);
+ const offset=(d:Date)=>d.getDate()===date.getDate()&&dayKey(d)===key?d.getHours()*60+d.getMinutes():d<date?0:1440;
+ const busy=meetings.filter(m=>!m.allDay).map(m=>({id:m.id,title:m.title,start:offset(m.start),end:m.end?offset(m.end):offset(m.start)+30}));
+ const start=Math.max(Math.ceil((now.getHours()*60+now.getMinutes()+1)/5)*5,minute(settings.morning)??480);
+ const end=minute(settings.evening)??1230;
+ const {free,slots}=timetable(items,busy,start,end,mode,energy,skip);
+ const timed=(x:Item)=>planning?slots[x.id]:day.slots?.[x.id]??x.preferred;
+ const events=meetings.map(m=>({id:m.id,title:m.title,at:m.allDay?-1:offset(m.start),desc:(m.allDay?'All day':fmtTime(m.start))+' · '+(m.calendar||'Calendar'),item:undefined}));
+ const timeline=[...events,...items.map(x=>({id:x.id,title:x.title,at:timed(x)??1500,desc:(timed(x)==null?'Flexible':clock(timed(x)!))+' · '+x.minutes+' min · '+(x.priority?x.priority+' · ':'')+x.kind,item:x}))].sort((a,b)=>a.at-b.at);
+ const toggle=(x:Item)=>x.kind==='Task'?setTasks(ts=>ts.map(t=>t.id===x.id?{...t,done:!t.done}:t)):setToday(d=>({...d,done:d.done.includes(x.id)?d.done.filter(id=>id!==x.id):[...d.done,x.id]}));
+ const pending=items.filter(x=>!x.done),done=items.length-pending.length;
+ const active=goals.filter(g=>g.current<g.target).sort(byGoal).slice(0,2);
+ const title=(label:string,action:string,press:()=>void)=><View style={spread}><T p={p} v="headlineMd" style={{flexShrink:1}}>{label}</T><Pressable accessibilityRole="button" onPress={press} style={{minHeight:44,justifyContent:'center'}}><T p={p} v="labelLg" color={p.primary}>{action}</T></Pressable></View>;
+ const list=<Card p={p} style={{paddingVertical:6}}>
+ {notice?<T p={p} v="bodyMd" color={p.onSurfaceVariant}>{notice}</T>:null}
+ {demo&&settings.calendar&&<T p={p} v="labelMd">Preview events</T>}
+ {timeline.filter(t=>!(t.item?.done&&(planning||collapsed))).map(({id,title,desc,item,at})=>
+ <Pressable key={id} disabled={!item||!isToday} accessibilityRole={item?'checkbox':undefined} accessibilityState={item?{checked:planning?!skip.includes(id)&&at<1500:item.done}:undefined} onPress={()=>item&&(planning?setSkip(s=>s.includes(id)?s.filter(y=>y!==id):[...s,id]):toggle(item))} style={{...row,minHeight:62,paddingVertical:10,borderBottomWidth:0.5,borderColor:p.outlineVariant}}>
+ <Icon name={!item?'event':planning?(skip.includes(id)?'add-circle-outline':at===1500?'schedule':'remove-circle-outline'):item.done?'check-circle':'radio-button-unchecked'} color={item?.done?(p.dark?'#ADCFB0':'#47654C'):p.primary}/>
+ <View style={{flex:1,gap:3}}><T p={p} v="titleMd" style={{textDecorationLine:item?.done?'line-through':'none'}}>{title}</T><T p={p} v="labelMd" color={p.onSurfaceVariant}>{planning&&skip.includes(id)?'Left flexible · Tap to include':planning&&item&&at===1500?'No space · Left flexible':desc}</T></View>
+ </Pressable>)}
+ {!timeline.length&&<T p={p} v="bodyMd" style={{paddingVertical:14}}>Nothing scheduled yet.</T>}
+ {planning&&!pending.length&&<Btn p={p} kind="quiet" label="Add a task in Plan" onPress={()=>onPlan('tasks')}/>}
+ </Card>;
+ if(planning)return <View style={{flex:1}}><Header p={p} title="Build my day" onBack={()=>open(false)}/><ScrollView contentContainerStyle={content}>
+ <T p={p} v="labelLg" color={p.primary}>{free} min open before {clock(end)}</T>{end<=start&&<T p={p} v="bodyMd">Your planning window has ended for today. Adjust your rhythm in Settings or plan tomorrow from Plan.</T>}
+ <T p={p} v="headlineMd">How are you feeling today?</T>
+ <View style={{...row,flexWrap:'wrap'}}>{['Low energy','Normal','Energized'].map((t,i)=><Chip p={p} key={t} label={t} on={energy===i} onPress={()=>{setEnergy(i);setToday(d=>({...d,energy:i}));setMode((['Recovery','Balanced','Focus'] as const)[i])}}/>)}</View>
+ <View style={{...row,flexWrap:'wrap'}}>{(['Balanced','Focus','Recovery'] as const).map(m=><Chip key={m} p={p} label={m} on={m===mode} onPress={()=>setMode(m)}/>)}</View>
+ <Card p={p} tone="primary" style={{gap:8}}><T p={p} v="titleMd">{mode==='Focus'?'Tasks first':mode==='Recovery'?'Habits first':'High priorities first'} · {(mode==='Recovery'?15:5)+(energy===0?10:0)} min breaks</T>
+ <T p={p} v="bodyMd">{settings.calendar&&!notice&&!demo?'Timed calendar events stay in place.':'Calendar availability is unverified.'} Tap an activity to leave it flexible. Accepting replaces today’s Antwise time blocks only.</T></Card>
+ <T p={p} v="headlineMd">Suggested schedule</T>{list}
+ <Btn p={p} label="Accept plan" disabled={!Object.keys(slots).length||notice==='Reading calendars…'} onPress={()=>{setToday(d=>({...d,slots,energy}));open(false);collapse(false)}}/>
+ </ScrollView></View>
+ return <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps="handled">
+ <View style={row}><View style={{flex:1,gap:3}}><T p={p} v="labelLg" color={p.onSurfaceVariant}>{date.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</T>
+ <T p={p} v="headlineLg" style={{fontSize:25,lineHeight:31}}>{isToday?'Good '+(now.getHours()<12?'morning':now.getHours()<18?'afternoon':'evening')+(settings.name?', '+settings.name.split(' ')[0]:''):'Your schedule'}</T></View>
+ <RoundButton p={p} icon="notifications-none" label="Reminders" onPress={onReminders}/><Avatar p={p} onPress={onSettings}/></View>
+ <View style={{flexDirection:'row'}}>{Array.from({length:7},(_,i)=>{const d=keyToDate(todayKey);d.setDate(d.getDate()-d.getDay()+i);const k=dayKey(d),on=k===key,c=on?p.onPrimary:p.onSurface;
+ return <Pressable key={k} accessibilityRole="button" accessibilityLabel={d.toDateString()} accessibilityState={{selected:on}} onPress={()=>choose(k)} style={{flex:1,alignItems:'center',paddingVertical:7,borderRadius:18,backgroundColor:on?p.primary:'transparent',gap:3}}>
+ <T p={p} v="labelSm" color={c}>{d.toLocaleDateString(undefined,{weekday:'short'})}</T><T p={p} v="titleMd" color={c}>{d.getDate()}</T>
+ <View style={{width:5,height:5,borderRadius:4,backgroundColor:days[k]?.done.length||tasks.some(t=>t.date===k&&t.done)?on?c:p.primary:'transparent'}}/></Pressable>})}</View>
+ {cloud.user&&cloud.syncError&&<Card p={p} style={{gap:8}}><T p={p} v="bodyMd">Cloud sync unavailable · changes saved locally.</T><Chip p={p} label="Retry sync" onPress={cloud.retrySync}/></Card>}
+ {!isToday?<><Btn p={p} kind="secondary" label="Back to today" onPress={()=>choose('')}/>{list}</>:<>
+ <Card p={p} style={{gap:12,borderRadius:22}}>
+ <View style={spread}><View style={row}><Icon name="wb-sunny" color={p.dark?'#FBBB4A':'#7E5700'} size={18}/><T p={p} v="labelLg">Your Daily Reset</T></View>
+ <T p={p} v="labelMd" color={p.primary}>{notice||!settings.calendar?'Calendar off':free+' min open'}</T></View>
+ <T p={p} v="headlineMd">{!pending.length?'Make space for what matters.':'Let’s make today manageable.'}</T>
+ <T p={p} v="bodyMd" color={p.onSurfaceVariant}>{notice||(!settings.calendar?'Planning from your tasks and habits only.':busy.find(b=>b.start>=start)?'Next up · '+clock(busy.find(b=>b.start>=start)!.start)+' · '+busy.find(b=>b.start>=start)!.title:'No more timed events ahead.')}</T>
+ <View style={{...row, gap:6}}>{['Events','Open tasks','Habits left'].map((t,i)=><View key={t} style={{flex:1,padding:9,backgroundColor:p.surfaceLow,borderRadius:13}}><T p={p} v="titleLg">{i===0?meetings.length:pending.filter(x=>x.kind===(i===1?'Task':'Habit')).length}</T><T p={p} v="labelMd" color={p.onSurfaceVariant}>{t}</T></View>)}</View>
+ <Btn p={p} label={day.slots?'Rebuild my day':'Build my day'} onPress={()=>{setSkip([]);open(true)}}/>
+ </Card>
+ <View>{title("Today’s focus",editing?'Done':'Edit',()=>edit(!editing))}
+ {editing||!day.bigThing?<Field p={p} value={day.bigThing} placeholder="What matters most today?" onChangeText={bigThing=>{edit(true);setToday(d=>({...d,bigThing,bigDone:false}))}}/>:<Pressable style={{...row,minHeight:46}} onPress={()=>setToday(d=>({...d,bigDone:!d.bigDone}))}><Icon name={day.bigDone?'check-circle':'radio-button-unchecked'} color={p.primary}/><T p={p} v="bodyLg" style={{flex:1,textDecorationLine:day.bigDone?'line-through':'none'}}>{day.bigThing}</T></Pressable>}</View>
+ <Pressable onPress={onHistory} style={row}><ProgressRing p={p} value={items.length?done/items.length:0}/><View style={{flex:1}}><T p={p} v="titleMd">{done} of {items.length} completed</T><T p={p} v="bodyMd" color={p.onSurfaceVariant}>View your history</T></View><Icon name="chevron-right" color={p.primary}/></Pressable>
+ <View>{title("Today’s timeline",done?collapsed?'Show done':'Hide done':'Plan',()=>done?collapse(!collapsed):onPlan('calendar'))}{list}</View>
+ <View style={{gap:8}}>{title('Priority goals',active.length?'See all':'Add goal',()=>onPlan('goals'))}
+ {active.map(g=><Card key={g.id} p={p} style={{gap:9}}><T p={p} v="titleLg">{g.title}</T><T p={p} v="bodyMd">{g.current} of {g.target} · {dueLabel(g,key)}</T><View style={{backgroundColor:p.surfaceContainer,height:6,borderRadius:6}}><View style={{height:6,borderRadius:6,backgroundColor:p.primary,width:`${100*Math.max(0,Math.min(1,g.current/Math.max(1,g.target)))}%`}}/></View>
+ <View style={spread}><T p={p} v="bodyMd" style={{flex:1}}>{tasks.find(t=>t.goalId===g.id&&!t.done)?.title??g.milestones?.find(m=>!m.done)?.title??(g.priority??'Medium')+' priority'}</T><Chip p={p} on label={g.target===1?'Complete':'Log +1'} onPress={()=>setGoals(gs=>gs.map(x=>x.id===g.id?{...x,current:Math.min(x.current+1,x.target)}:x))}/></View></Card>)}</View>
+ <Card p={p} style={{gap:12}}>{title('Quick check-in','More',onHealth)}<MoodRow p={p}/><View style={spread}><T p={p} v="titleMd">Water · {today.water} ml</T><Chip p={p} on label="+250 ml" onPress={()=>setToday(d=>({...d,water:d.water+250}))}/></View></Card>
+ <Btn p={p} kind="secondary" label="Evening Reset" onPress={onWrapUp}/>
+ </>}
+ </ScrollView>
 }

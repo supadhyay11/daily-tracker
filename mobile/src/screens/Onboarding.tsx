@@ -1,7 +1,8 @@
+import {ActivityCard} from '../components/ActivityCard';
 import { Priorities, rank } from '../components/Profile';
 import { permission } from '../notifications';
 import React, { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, View, Switch } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useCloud } from '../cloud';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -13,7 +14,7 @@ import { Palette, radius, space } from '../theme';
 function Dots({ p, step }: { p: Palette; step: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-      {[1, 2, 3].map((n) => <View key={n} style={{ height: 6, width: n === step ? 24 : 6, borderRadius: 3, backgroundColor: n === step ? p.primary : p.outlineVariant }} />)}
+      {[1, 2, 3, 4, 5].map((n) => <View key={n} style={{ height: 6, width: n === step ? 24 : 6, borderRadius: 3, backgroundColor: n === step ? p.primary : p.outlineVariant }} />)}
     </View>
   );
 }
@@ -30,7 +31,7 @@ function Art({ p }: { p: Palette }) {
   );
 }
 
-type Step = 'welcome' | 'habits' | 'times' | 'signin';
+type Step = 'welcome' | 'priorities' | 'habits' | 'times' | 'connect' | 'signin';
 
 export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
   const { setHabits, setSettings, settings, plus } = useStore();
@@ -42,7 +43,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
   const [evening, setEvening] = useState(settings.evening);
 
   const finish = () => {
-    setHabits(suggestedHabits.filter((h) => picked.includes(h.id)).map((h): Habit => ({ ...h, id: uid() })));
+    setHabits(old=>[...old,...suggestedHabits.filter(h=>picked.includes(h.id)&&!old.some(x=>x.name===h.name)).map((h): Habit => ({ ...h, id: uid() }))]);
     setSettings((s) => ({ ...s, onboarded: true, morning, evening, reminders:{paused:!notify,weekendMorning:morning,weekendEvening:evening} }));
     onDone();
   };
@@ -61,25 +62,29 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         <Art p={p} />
         <View style={{ gap: space.sm }}>
           <T p={p} v="labelMd" color={p.primary}>Antwise</T>
-          <T p={p} v="headlineLg" style={{ fontSize: 30, lineHeight: 36 }}>Small steps. Better days.</T>
-          <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Habits, one big task, mood, and gratitude in a quiet space. No streaks, no noise, just a gentle rhythm.</T>
+          <T p={p} v="headlineLg" style={{ fontSize: 30, lineHeight: 36 }}>Make time for what matters.</T>
+          <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Bring tasks, habits, calendar and well-being into one calm rhythm.</T>
         </View>
+        <View style={{flexDirection:'row',gap:6,flexWrap:'wrap'}}>{['Daily reset','Gentle habits','Life balance'].map(x=><Chip p={p} key={x} label={x}/>)}</View>
         <View style={{ flex: 1 }} />
-        <Btn p={p} label="Get started" onPress={() => setStep('habits')} />
+        <Btn p={p} label="Get started" onPress={() => setStep('priorities')} />
+        {cloud.mode!=='none'&&<Btn p={p} kind="secondary" label="I already have an account" onPress={()=>setStep('signin')}/>}
       </ScrollView>
     );
 
+  if(step==='priorities')return <ScrollView contentContainerStyle={{padding:16,gap:20,flexGrow:1}}>
+  <Dots p={p} step={2}/><T p={p} v="headlineLg">What would you like to make more time for?</T><T p={p} v="bodyLg" color={p.onSurfaceVariant}>Choose as many as feel true right now. You can adjust these anytime.</T><Priorities p={p}/><Label p={p}>{settings.priorities?.length??0} priorities selected</Label><View style={{flex:1}}/><Btn p={p} label="Continue" onPress={()=>setStep('habits')}/><Btn p={p} kind="quiet" label="Back" onPress={()=>setStep('welcome')}/></ScrollView>;
   if (step === 'habits')
     return (
       <ScrollView contentContainerStyle={{ padding: space.md, paddingTop: space.lg, gap: space.md, flexGrow: 1 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Dots p={p} step={2} />
+          <Dots p={p} step={3} />
           <Pressable onPress={skip} accessibilityRole="button"><T p={p} v="labelLg" color={p.onSurfaceVariant}>Skip</T></Pressable>
         </View>
-        <Label p={p}>Step 2 of 3</Label>
-        <T p={p} v="headlineLg">Build your routine</T>
+        <Label p={p}>Step 3 of 5</Label>
+        <T p={p} v="headlineLg">Suggested starter habits</T>
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Start small. You can adjust weekdays or add your own anytime.</T>
-        <Priorities p={p}/>
+
         <Label p={p}>Choose your habits{plus ? "" : " · Up to 5"}</Label>
         {[...suggestedHabits].sort((a,b)=>rank(b.id,settings.priorities)-rank(a.id,settings.priorities)).map((h) => {
           const on = picked.includes(h.id);
@@ -98,7 +103,7 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         })}
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Btn p={p} kind="secondary" label="Back" onPress={() => setStep('welcome')} />
+          <Btn p={p} kind="secondary" label="Back" onPress={() => setStep('priorities')} />
           <Btn p={p} label="Continue" onPress={() => setStep('times')} style={{ flex: 1 }} />
         </View>
       </ScrollView>
@@ -108,11 +113,11 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
     return (
       <ScrollView contentContainerStyle={{ padding: space.md, paddingTop: space.lg, gap: space.md, flexGrow: 1 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Dots p={p} step={3} />
+          <Dots p={p} step={4} />
           <Pressable onPress={skip} accessibilityRole="button"><T p={p} v="labelLg" color={p.onSurfaceVariant}>Skip</T></Pressable>
         </View>
-        <Label p={p}>Step 3 of 3</Label>
-        <T p={p} v="headlineLg">Find your daily rhythm</T>
+        <Label p={p}>Step 4 of 5</Label>
+        <T p={p} v="headlineLg">Shape your daily rhythm</T>
         <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Choose your check-in times. You can change these in Profile.</T>
         {Platform.OS!=='web' && <Chip p={p} label={notify?'Reminders on':'Enable reminders'} on={notify} onPress={async()=>{
           if(notify)return setNotify(false);
@@ -137,12 +142,16 @@ export function Onboarding({ p, onDone }: { p: Palette; onDone: () => void }) {
         <View style={{ flex: 1 }} />
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Btn p={p} kind="secondary" label="Back" onPress={() => setStep('habits')} />
-          <Btn p={p} label="Make today mine" onPress={() => (cloud.mode === 'none' ? finish() : setStep('signin'))} style={{ flex: 1 }} />
+          <Btn p={p} label="Continue" onPress={() => setStep('connect')} style={{ flex: 1 }} />
         </View>
       </ScrollView>
     );
 
-  return <SignIn p={p} onSkip={finish} onBack={() => setStep('times')} />;
+  if(step==='connect')return <ScrollView contentContainerStyle={{padding:16,gap:16,flexGrow:1}}>
+    <Dots p={p} step={5}/><T p={p} v="headlineLg">Connect your health & calendar</T><T p={p} v="bodyLg" color={p.onSurfaceVariant}>Optional connections help you see your movement and plan around existing events.</T>
+    <ActivityCard p={p}/><Card p={p} style={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><T p={p} v="titleLg">Device calendars</T><Switch value={settings.calendar} onValueChange={v=>setSettings(x=>({...x,calendar:v}))}/></View><Label p={p}>Read-only · Apple and Google calendars enabled on this device. Permission is requested when the calendar opens.</Label></Card>
+    <Label p={p}>Health readings stay on this device. Connections are optional.</Label><View style={{flex:1}}/><Btn p={p} label="Enter Antwise" onPress={()=>cloud.mode==='none'?finish():setStep('signin')}/><Btn p={p} kind="quiet" label="Back" onPress={()=>setStep('times')}/></ScrollView>;
+  return <SignIn p={p} onSkip={finish} onBack={() => setStep('welcome')} />;
 }
 
 export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; onBack?: () => void }) {
@@ -159,9 +168,10 @@ export function SignIn({ p, onSkip, onBack }: { p: Palette; onSkip: () => void; 
       <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: p.primaryContainer, alignItems: 'center', justifyContent: 'center', marginTop: space.lg }}>
         <Icon name="sync" size={24} color={p.primary} />
       </View>
-      <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>Keep your days in sync</T>
-      <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Sign in to back up your habits, mood log, and gratitude notes across devices.</T>
+      <T p={p} v="headlineLg" style={{ fontSize: 28, lineHeight: 34 }}>Welcome back</T>
+      <T p={p} v="bodyLg" color={p.onSurfaceVariant}>Sign in to sync your tasks, habits, goals and journal across devices.</T>
       <View style={{ flex: 1, minHeight: space.lg }} />
+      {cloud.busy&&<Card p={p} tone="primary"><T p={p} v="bodyMd">Signing you in securely…</T></Card>}
       {preview ? (
         <>
           <Btn p={p} label="Continue with Apple" onPress={() => soon('Apple')} style={{ backgroundColor: p.dark ? '#F5F2ED' : '#1C1917' }} />

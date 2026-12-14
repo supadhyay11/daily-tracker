@@ -1,7 +1,7 @@
 import { authMessage } from './authMessage';
 import { facebookConfigured, facebookCredential } from './facebookAuth';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import {
@@ -28,6 +28,8 @@ type Ctx = {
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<boolean>;
   syncing: boolean;
+  syncError: boolean;
+  retrySync:()=>void;
 };
 const C = createContext<Ctx | null>(null);
 export const useCloud = () => {
@@ -44,6 +46,8 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
   const [appleOk, setAppleOk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [syncError,setSyncError]=useState(false);
+  const [revision,retry]=React.useReducer((n:number)=>n+1,0);
   const [error, setError] = useState<string | null>(null);
   const storeRef = useRef(store);
   storeRef.current = store;
@@ -63,6 +67,7 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
     const s = storeRef.current.sync;
     const keys = s.takeDirty();
     if (!keys.length) return;
+    setSyncing(true);
     const docs = keys.map((k) => toDoc(s.live(), s.meta(), k)).filter((d): d is CloudDoc => !!d);
     try {
       for (let i = 0; i < docs.length; i += 400) {
@@ -70,14 +75,17 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
         for (const d of docs.slice(i, i + 400)) batch.set(doc(itemsRef(uid), docId(d.c, d.id)), JSON.parse(JSON.stringify(d)));
         await batch.commit();
       }
+      setSyncError(false);
     } catch {
-      keys.forEach((k) => s.requeue(k)); // try again on the next change
-    }
+      setSyncError(true);
+      keys.forEach((k) => s.requeue(k)); // try again on the next change or app foreground
+    } finally {setSyncing(false)}
   }, []);
 
   // On sign-in: stamp older local data, then listen for cloud changes.
   useEffect(() => {
-    if (!user || !store.ready) return;
+    if (!user || !store.ready) {setSyncError(false);return;}
+    setSyncError(false);
     const s = storeRef.current.sync;
     s.adoptLocal();
     setSyncing(true);
@@ -87,12 +95,13 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
         const docs: CloudDoc[] = snap.docs.map((d) => d.data() as CloudDoc).filter((d) => d && d.c && d.id);
         storeRef.current.sync.applyCloud(docs);
         setSyncing(false);
+        setSyncError(snap.metadata.fromCache);
         flush(user.uid);
       },
-      () => setSyncing(false),
+      () => {setSyncing(false);setSyncError(true)},
     );
     return unsub;
-  }, [user?.uid, store.ready, flush]);
+  }, [user?.uid, store.ready, flush, revision]);
 
   useEffect(() => {
     if (!user) return;
@@ -100,6 +109,7 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [user?.uid, store.sync.tick, flush]);
 
+  useEffect(()=>{if(!user)return;const sub=AppState.addEventListener("change",s=>{if(s==="active")retry()});return()=>sub.remove()},[user?.uid]);
   const signingIn = useRef(false);
   const wrap = async (provider: string, fn: () => Promise<void>) => {
     if (signingIn.current || busy) return false;
@@ -160,7 +170,7 @@ export function CloudProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <C.Provider value={{ user, mode, appleOk, googleOk, facebookOk, signInFacebook, busy, error, signInApple, signInGoogle, signOut, deleteAccount, syncing }}>
+    <C.Provider value={{ user, mode, appleOk, googleOk, facebookOk, signInFacebook, busy, error, signInApple, signInGoogle, signOut, deleteAccount, syncing,syncError,retrySync:retry }}>
       {children}
     </C.Provider>
   );
