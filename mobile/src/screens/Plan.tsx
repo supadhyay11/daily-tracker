@@ -1,7 +1,10 @@
+import {TasksTab} from "./Tasks";
+import {areas,clock,toggleTask,logHabit,daily,minute,timetable} from "../planning";
+import {readActivity} from "../activity";
 import { DatePicker } from "../components/DatePicker";
 import { byGoal, dueKey, dueLabel, priorities } from "../goals";
 import React, { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Platform, Pressable, ScrollView, View } from "react-native";
 import {
   Btn,
   Card,
@@ -17,7 +20,7 @@ import {
   T,
 } from "../components/ui";
 import {
-  DAY_LETTERS,
+  DAY_LETTERS, emptyDay, WEEKDAYS,
   Goal,
   Habit,
   Task,
@@ -46,15 +49,19 @@ const TIMES = [
 
 export function PlanScreen({
   p,
-  onPaywall,
+  onPaywall, initialTab="tasks", openCreate=false, onCreated,
 }: {
   p: Palette;
-  onPaywall: () => void;
+  onPaywall: () => void; initialTab?: Tab; openCreate?:boolean; onCreated?:()=>void;
 }) {
   const { habits, plus } = useStore();
   const [limit, setLimit] = useState(false);
-  const [tab, setTab] = useState<Tab>("tasks");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [sheet, setSheet] = useState<null | "habit" | "goal">(null);
+  const [detailHabit,setDetailHabit]=useState<string>();
+  const [detailGoal,setDetailGoal]=useState<string>();
+  const currentHabit=habits.find(h=>h.id===detailHabit);
+  const currentGoal=useStore().goals.find(g=>g.id===detailGoal);
   const [editing, setEditing] = useState<Habit | null>(null);
   const [editGoal, setEditGoal] = useState<Goal>();
   const addLabel =
@@ -70,6 +77,7 @@ export function PlanScreen({
     else setTaskFocus((n) => n + 1);
   };
 
+  React.useEffect(()=>{if(openCreate){onAdd();onCreated?.()}},[]);
   return (
     <ScrollView
       contentContainerStyle={{
@@ -87,9 +95,7 @@ export function PlanScreen({
           justifyContent: "space-between",
         }}
       >
-        <T p={p} v="headlineLg">
-          Your plan
-        </T>
+        <View><Label p={p}>PLAN & ORGANIZE</Label><T p={p} v="headlineLg">Plan</T></View>
         {tab !== "calendar" && (
           <Pill p={p} icon="add" label={addLabel} onPress={onAdd} />
         )}
@@ -108,15 +114,14 @@ export function PlanScreen({
       {tab === "habits" && (
         <HabitsTab
           p={p}
-          onEdit={(h) => {
-            setEditing(h);
-            setSheet("habit");
-          }}
+          onEdit={(h) => setDetailHabit(h.id)}
         />
       )}
       {tab === "tasks" && <TasksTab p={p} focusSignal={taskFocus} />}
-      {tab === "goals" && <GoalsTab p={p} edit={g => { setEditGoal(g); setSheet("goal"); }} />}
+      {tab === "goals" && <GoalsTab p={p} edit={g => setDetailGoal(g.id)} />}
       {tab === "calendar" && <CalendarTab p={p} />}
+      {currentHabit&&<HabitDetail p={p} habit={currentHabit} onClose={()=>setDetailHabit(undefined)} onEdit={()=>{setDetailHabit(undefined);setEditing(currentHabit);setSheet("habit")}}/>}
+      {currentGoal&&<GoalDetail p={p} goal={currentGoal} onClose={()=>setDetailGoal(undefined)} onEdit={()=>{setDetailGoal(undefined);setEditGoal(currentGoal);setSheet("goal")}}/>}
       <HabitSheet
         p={p}
         visible={sheet === "habit"}
@@ -208,105 +213,19 @@ function HabitsTab({ p, onEdit }: { p: Palette; onEdit: (h: Habit) => void }) {
           onPress={() => setOffset((x) => x + 1)}
         />
       </View>
-      <Card p={p} style={{ gap: 8, padding: 10 }}>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <View style={{ flex: 2.5 }} />
-          {dates.map((d) => (
-            <View key={dayKey(d)} style={{ flex: 1, alignItems: "center" }}>
-              <T p={p} v="labelSm">
-                {DAY_LETTERS[d.getDay()]}
-              </T>
-              <T p={p} v="labelSm" color={p.onSurfaceVariant}>
-                {d.getDate()}
-              </T>
-            </View>
-          ))}
-        </View>
-        {habits.map((h) => (
-          <View
-            key={h.id}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              borderTopWidth: 1,
-              borderColor: p.outlineVariant,
-              minHeight: 52,
-            }}
-          >
-            <Pressable
-              onPress={() => onEdit(h)}
-              accessibilityLabel={"Edit " + h.name}
-              style={{ flex: 2.5, minHeight: 44, justifyContent: "center" }}
-            >
-              <T p={p} v="labelMd" numberOfLines={2}>
-                {h.name}
-              </T>
-            </Pressable>
-            {dates.map((d) => {
-              const key = dayKey(d),
-                done = !!days[key]?.done.includes(h.id),
-                planned = h.days.includes(d.getDay()),
-                future = key > dayKey();
-              return (
-                <Pressable
-                  key={key}
-                  disabled={future || (!planned && !done)}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={h.name + " " + key}
-                  accessibilityState={{
-                    checked: done,
-                    disabled: future || (!planned && !done),
-                  }}
-                  onPress={() =>
-                    setDays((ds) => {
-                      const old = ds[key] ?? {
-                        done: [],
-                        gratitude: "",
-                        water: 0,
-                        bigThing: "",
-                        bigDone: false,
-                      };
-                      return {
-                        ...ds,
-                        [key]: {
-                          ...old,
-                          done: done
-                            ? old.done.filter((x) => x !== h.id)
-                            : [...old.done, h.id],
-                        },
-                      };
-                    })
-                  }
-                  style={{
-                    flex: 1,
-                    minHeight: 44,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Icon
-                    name={
-                      done
-                        ? "check-circle"
-                        : planned
-                          ? "radio-button-unchecked"
-                          : "remove"
-                    }
-                    size={20}
-                    color={
-                      done
-                        ? p.primary
-                        : planned
-                          ? p.outline
-                          : p.onSurfaceVariant
-                    }
-                  />
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
-      </Card>
+      <Card p={p} tone="primary"><T p={p} v="titleLg">{count} check-ins this week</T><Label p={p}>A steady rhythm, one day at a time.</Label></Card>
+      {habits.map(h=><Card key={h.id} p={p} style={{gap:10}}>
+        <Pressable onPress={()=>onEdit(h)} style={{flexDirection:'row',alignItems:'center',gap:10,minHeight:44}}>
+          <View style={{width:44,height:44,backgroundColor:h.color??p.primaryContainer,borderRadius:14,alignItems:'center',justifyContent:'center'}}><Icon name="spa" color={h.color?"#FFFFFF":p.primary}/></View>
+          <View style={{flex:1}}><T p={p} v="titleLg">{h.name}</T><Label p={p}>{h.paused?'Paused':daysLabel(h.days)} · {h.time||'Flexible'}{h.minutes?' · '+h.minutes+' min':''}{h.kind==='break'?' · Break habit':''}</Label>{h.unit&&<Label p={p}>{days[dayKey()]?.amounts?.[h.id]??(days[dayKey()]?.done.includes(h.id)?h.target??1:0)} / {h.target??1} {h.unit}</Label>}</View>
+          <Icon name="chevron-right" color={p.primary}/>
+        </Pressable>
+        <View style={{flexDirection:'row'}}>{dates.map(d=>{
+          const key=dayKey(d), record=days[key], done=!!record?.done.includes(h.id),skip=!!record?.skipped?.includes(h.id),planned=h.days.includes(d.getDay()),future=key>dayKey();
+          return <Pressable key={key} disabled={future||(!planned&&!done)||!!h.paused||skip} accessibilityRole="checkbox" accessibilityLabel={h.name+' '+key} accessibilityState={{checked:done}} style={{flex:1,alignItems:'center',gap:6,minHeight:48}} onPress={()=>setDays(ds=>{const old=ds[key]??emptyDay;return {...ds,[key]:logHabit(old,h,done?0:h.target??1)}})}>
+          <Label p={p}>{DAY_LETTERS[d.getDay()]}</Label><Icon name={done?'check-circle':skip||!planned?'remove':'radio-button-unchecked'} color={done?p.primary:p.outline} size={24}/></Pressable>
+        })}</View>
+      </Card>)}
       <T p={p} v="labelSm" color={p.onSurfaceVariant}>
         ✓ Done ○ Planned – Rest
       </T>
@@ -326,10 +245,13 @@ function HabitsTab({ p, onEdit }: { p: Palette; onEdit: (h: Habit) => void }) {
 
 function CalendarTab({ p }: { p: Palette }) {
   const [date, setDate] = useState(() => new Date());
-  const { settings, tasks, habits, goals } = useStore();
+  const { settings, tasks, habits, goals, days } = useStore();
   const { meetings, demo, notice } = useTodayMeetings(settings.calendar, date);
   const key = dayKey(date);
+  const [week,setWeek]=useState(false);
   const deadlines = goals.filter(g => dueKey(g) === key).sort(byGoal);
+  const offset=(d:Date)=>dayKey(d)===key?d.getHours()*60+d.getMinutes():d<keyToDate(key)?0:1440;
+  const timeline=[...meetings.map(m=>({id:m.id,title:m.title,at:m.allDay?-1:offset(m.start),type:'Calendar',desc:m.calendar??'Device calendar',done:false})),...daily(tasks,habits,days[key]??emptyDay,key,date.getDay()).map(x=>({id:x.id,title:x.title,at:days[key]?.slots?.[x.id]??x.preferred??1440,type:x.kind,desc:x.kind+' · '+x.minutes+' min',done:x.done}))].sort((a,b)=>a.at-b.at);
   const shift = (n: number) =>
     setDate((d) => {
       const x = new Date(d);
@@ -341,6 +263,9 @@ function CalendarTab({ p }: { p: Palette }) {
       <T p={p} v="headlineMd">
         Your schedule
       </T>
+      <Seg p={p} value={week?'week':'day'} onChange={v=>setWeek(v==='week')} options={[{id:'day',label:'Day'},{id:'week',label:'Week'}]}/>
+      {week&&<Card p={p} style={{gap:6}}>{Array.from({length:7},(_,i)=>{const d=new Date(date);d.setDate(d.getDate()-((d.getDay()+6)%7)+i);const k=dayKey(d);return <Pressable key={k} style={{minHeight:44,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}} onPress={()=>{setDate(d);setWeek(false)}}><T p={p} v="titleMd">{d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</T><Label p={p}>{tasks.filter(t=>t.date===k).length} tasks · {habits.filter(h=>!h.paused&&h.days.includes(d.getDay())).length} habits</Label></Pressable>})}<Label p={p}>Choose a day to see its device calendar events.</Label></Card>}
+      <DatePicker p={p} value={key} change={k=>setDate(keyToDate(k))}/>
       <View
         style={{
           flexDirection: "row",
@@ -368,72 +293,18 @@ function CalendarTab({ p }: { p: Palette }) {
           onPress={() => shift(1)}
         />
       </View>
-      <Card p={p} style={{ gap: 12 }}>
-        <T p={p} v="titleLg">
-          Calendar {demo ? "· Preview" : ""}
-        </T>
-        {meetings.length ? (
-          meetings.map((m) => (
-            <View
-              key={m.id}
-              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-            >
-              <T p={p} v="labelMd" color={p.primary}>
-                {m.allDay ? "All day" : fmtTime(m.start)}
-              </T>
-              <View
-                style={{
-                  flex: 1,
-                  padding: 12,
-                  borderRadius: 12,
-                  backgroundColor: p.primaryContainer,
-                }}
-              >
-                <T p={p} v="bodyMd">
-                  {m.title}
-                </T>
-                {m.calendar && <T p={p} v="labelSm" color={p.onSurfaceVariant}>{m.calendar}</T>}
-              </View>
-            </View>
-          ))
-        ) : (
-          <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-            {settings.calendar
-              ? notice || "No events scheduled for this day."
-              : "Calendar is disabled in settings."}
-          </T>
-        )}
+      <Card p={p} style={{gap:10}}>
+        <T p={p} v="titleLg">Day timeline {demo&&settings.calendar?'· Preview':''}</T>
+        {notice&&<Label p={p}>{notice}</Label>}
+        {!settings.calendar&&<Label p={p}>Device calendar is off. Turn it on in Profile.</Label>}
+        {timeline.map(e=><View key={e.id} style={{flexDirection:'row',alignItems:'center',gap:10,minHeight:56}}>
+          <View style={{width:76}}><T p={p} v="labelMd" color={p.onSurfaceVariant}>{e.at===-1?'All day':e.at>=1440?'Flexible':clock(e.at)}</T></View>
+          <View style={{flex:1,padding:12,borderRadius:14,backgroundColor:e.type==='Calendar'?p.primaryContainer:e.type==='Habit'?(p.dark?'#223326':'#E4EFE5'):p.surfaceLow,flexDirection:'row',alignItems:'center',gap:8}}><View style={{flex:1,gap:4}}><T p={p} v="titleMd">{e.title}</T><Label p={p}>{e.desc}</Label></View><Icon name={e.done?'check-circle':e.type==='Calendar'?'event':e.type==='Habit'?'spa':'schedule'} color={e.type==='Habit'?(p.dark?'#ADCFB0':'#47654C'):p.primary}/></View>
+        </View>)}
+        {!timeline.length&&<T p={p} v="bodyMd" color={p.onSurfaceVariant}>Nothing scheduled. Add a task or habit to get started.</T>}
       </Card>
-      <Card p={p} style={{ gap: 10 }}>
-        <T p={p} v="titleLg">
-          Your essentials
-        </T>
-        {deadlines.map(g => <T key={g.id} p={p} v="titleMd" color={p.primary}>
-          {g.current >= g.target ? "✓" : "Due"} · {g.title} · {g.priority ?? "Medium"} priority
-        </T>)}
-        {habits
-          .filter((h) => h.days.includes(date.getDay()))
-          .map((h) => (
-            <T key={h.id} p={p} v="bodyMd">
-              {h.name}
-              {h.time ? " · " + h.time : ""}
-            </T>
-          ))}
-        {tasks
-          .filter((t) => t.date === key)
-          .map((t) => (
-            <T key={t.id} p={p} v="bodyMd">
-              {t.done ? "✓ " : ""}
-              {t.title}
-            </T>
-          ))}
-        {!deadlines.length && !habits.some((h) => h.days.includes(date.getDay())) &&
-          !tasks.some((t) => t.date === key) && (
-            <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-              Nothing scheduled.
-            </T>
-          )}
-      </Card>
+      {deadlines.length>0&&<Card p={p} style={{gap:8}}><T p={p} v="titleLg">Goal deadlines</T>{deadlines.map(g=><T key={g.id} p={p} v="bodyMd">{g.current>=g.target?'✓':'Due'} · {g.title}</T>)}</Card>}
+
     </>
   );
 }
@@ -449,10 +320,18 @@ function HabitSheet({
   habit: Habit | null;
   onClose: () => void;
 }) {
-  const { setHabits } = useStore();
+  const { setHabits,goals,setGoals } = useStore();
   const [name, setName] = useState("");
   const [days, setDays] = useState<number[]>(ALL_DAYS);
   const [time, setTime] = useState("");
+  const [kind,setKind]=useState<Habit["kind"]>("build");
+  const [target,setTarget]=useState("1");
+  const [unit,setUnit]=useState("");
+  const [linked,setLinked]=useState<string>();
+  const [color,setColor]=useState<string>();
+  const [minutes,setMinutes]=useState("15");
+  const [area,setArea]=useState<Habit["area"]>();
+  const [confirm,setConfirm]=useState(false);
   const [key, setKey] = useState("");
   const sig = visible ? (habit?.id ?? "new") : "";
   if (sig !== key) {
@@ -461,21 +340,23 @@ function HabitSheet({
       setName(habit?.name ?? "");
       setDays(habit?.days ?? ALL_DAYS);
       setTime(habit?.time ?? "");
+      setMinutes(String(habit?.minutes??15));setArea(habit?.area);setConfirm(false);setKind(habit?.kind??"build");setTarget(String(habit?.target??1));setUnit(habit?.unit??"");setColor(habit?.color);setLinked(habit?goals.find(g=>g.habitId===habit.id)?.id:undefined);
     }
   }
   const save = () => {
     const n = name.trim();
     if (!n || !days.length) return;
     const next: Habit = {
-      id: habit?.id ?? uid(),
+      ...habit, id: habit?.id ?? uid(),
       name: n,
       days,
       time: time || undefined,
-      minutes: habit?.minutes,
+      minutes: +minutes, area, kind,target:unit.trim()?+target:1,unit:unit.trim()||undefined,color,
     };
     setHabits((hs) =>
       habit ? hs.map((x) => (x.id === habit.id ? next : x)) : [...hs, next],
     );
+    setGoals(gs=>gs.map(g=>g.id===linked?{...g,habitId:next.id}:g.habitId===next.id?{...g,habitId:undefined}:g));
     onClose();
   };
   return (
@@ -485,7 +366,9 @@ function HabitSheet({
       onClose={onClose}
       title={habit ? "Edit habit" : "New habit"}
     >
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12}}>
       <View style={{ gap: space.xs }}>
+        <Label p={p}>Habit type</Label><Seg p={p} value={kind??"build"} options={[{id:"build",label:"Build a habit"},{id:"break",label:"Break a habit"}]} onChange={v=>setKind(v as Habit["kind"])}/>
         <Label p={p}>Habit name</Label>
         <Field
           p={p}
@@ -495,7 +378,8 @@ function HabitSheet({
         />
       </View>
       <View style={{ gap: space.xs }}>
-        <Label p={p}>Weekdays</Label>
+        <Label p={p}>Schedule</Label>
+        <View style={{flexDirection:'row',gap:6}}><Chip p={p} label="Daily" on={days.length===7} onPress={()=>setDays(ALL_DAYS)}/><Chip p={p} label="Weekdays" on={days.length===5&&WEEKDAYS.every(d=>days.includes(d))} onPress={()=>setDays(WEEKDAYS)}/></View>
         <View style={{ flexDirection: "row", gap: space.sm }}>
           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
             <DayDot
@@ -514,7 +398,7 @@ function HabitSheet({
         </View>
       </View>
       <View style={{ gap: space.xs }}>
-        <Label p={p}>Reminder (optional)</Label>
+        <Label p={p}>Preferred time / reminder (optional)</Label>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
           {TIMES.map((t) => (
             <Chip
@@ -527,18 +411,26 @@ function HabitSheet({
           ))}
         </View>
       </View>
+      <Label p={p}>Color</Label><View style={{flexDirection:'row',gap:10}}>{['#5856D6','#47654C','#985543','#6451A5','#7E5700'].map((c,i)=><Pressable key={c} accessibilityRole="button" accessibilityLabel={['Indigo','Sage','Peach','Lavender','Amber'][i]} accessibilityState={{selected:color===c}} onPress={()=>setColor(c)} style={{width:44,height:44,borderRadius:22,backgroundColor:c,borderWidth:color===c?3:0,borderColor:p.onSurface,alignItems:'center',justifyContent:'center'}}>{color===c&&<Icon name="check" color="#FFFFFF"/>}</Pressable>)}</View>
+      <Label p={p}>Tracking goal (optional quantity)</Label><Field p={p} value={unit} onChangeText={setUnit} placeholder="Unit e.g. pages, steps, glasses"/>
+      {!!unit.trim()&&<Field p={p} value={target} onChangeText={x=>setTarget(x.replace(/[^0-9.]/g,""))} placeholder="Target"/>}
+      <Label p={p}>Linked goal</Label><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{goals.map(g=><Chip key={g.id} p={p} label={g.title} on={linked===g.id} onPress={()=>setLinked(linked===g.id?undefined:g.id)}/>)}</View>
+      <Label p={p}>Duration (minutes)</Label><Field p={p} value={minutes} onChangeText={x=>setMinutes(x.replace(/[^0-9]/g,""))}/>
+      <Label p={p}>Life area</Label><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{areas.map(x=><Chip key={x} p={p} label={x} on={area===x} onPress={()=>setArea(area===x?undefined:x)}/>)}</View>
+      </ScrollView>
       <Btn
         p={p}
         label="Save habit"
         onPress={save}
-        disabled={!name.trim() || !days.length}
+        disabled={!name.trim() || !days.length || +minutes<1 || +minutes>720 || (!!unit.trim()&&(!Number.isFinite(+target)||+target<=0))}
       />
       {habit ? (
         <Btn
           p={p}
           kind="quiet"
-          label="Delete habit"
+          label={confirm?"Confirm deletion":"Delete habit"}
           onPress={() => {
+            if(!confirm)return setConfirm(true);
             setHabits((hs) => hs.filter((x) => x.id !== habit.id));
             onClose();
           }}
@@ -567,181 +459,6 @@ function dayHeading(k: string, i: number) {
     day: "numeric",
   });
   return i === 0 ? `Today · ${s}` : i === 1 ? `Tomorrow · ${s}` : s;
-}
-
-function TasksTab({ p, focusSignal }: { p: Palette; focusSignal: number }) {
-  const { tasks, setTasks, goals } = useStore();
-  const [goalId, setGoalId] = useState<string | undefined>();
-  const [text, setText] = useState("");
-  const [scheduled, setScheduled] = useState(dayKey());
-  const add = () => {
-    const t = text.trim();
-    if (!t) return;
-    setTasks((ts) => [
-      ...ts,
-      {
-        id: uid(),
-        title: t,
-        date: scheduled,
-        done: false,
-        ...(goalId ? { goalId } : {}),
-      },
-    ]);
-    setText("");
-    setGoalId(undefined);
-  };
-  const keys = [
-    ...new Set([
-      ...weekKeys(),
-      ...tasks.filter((t) => t.date >= dayKey()).map((t) => t.date),
-    ]),
-  ].sort();
-  const overdue = tasks.filter((t) => t.date < keys[0] && !t.done);
-  return (
-    <>
-      <View
-        style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}
-      >
-        <View style={{ flex: 1 }}>
-          <Field
-            key={focusSignal}
-            autoFocus={focusSignal > 0}
-            p={p}
-            value={text}
-            onChangeText={setText}
-            placeholder="Add a task…"
-          />
-        </View>
-        <RoundButton p={p} icon="add" label="Add task" onPress={add} />
-      </View>
-      <View style={{gap: 6}}>
-        <Label p={p}>Schedule</Label>
-        <DatePicker p={p} value={scheduled} change={setScheduled}/>
-      </View>
-      {goals.length > 0 && (
-        <View style={{ gap: 6 }}>
-          <T p={p} v="labelMd" color={p.onSurfaceVariant}>
-            Connect to a goal (optional)
-          </T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 4 }}>
-            {goals.map((g) => (
-              <Chip
-                key={g.id}
-                p={p}
-                label={g.title}
-                on={goalId === g.id}
-                onPress={() => setGoalId(goalId === g.id ? undefined : g.id)}
-              />
-            ))}
-          </View>
-        </View>
-      )}
-      {overdue.length > 0 && (
-        <TaskGroup p={p} heading="Ready to revisit" items={overdue} />
-      )}
-      {keys.map((k, i) => {
-        const items = tasks.filter((t) => t.date === k);
-        if (!items.length && i > 1) return null;
-        return (
-          <TaskGroup
-            key={k}
-            p={p}
-            heading={dayHeading(k, i)}
-            items={items}
-            empty={i < 2}
-          />
-        );
-      })}
-    </>
-  );
-}
-
-function TaskGroup({
-  p,
-  heading,
-  items,
-  empty,
-}: {
-  p: Palette;
-  heading: string;
-  items: Task[];
-  empty?: boolean;
-}) {
-  const { setTasks } = useStore();
-  return (
-    <Card p={p} style={{ gap: space.xs }}>
-      <T p={p} v="labelMd" color={p.primary}>
-        {heading}
-      </T>
-      {items.length === 0 && empty ? (
-        <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
-          Nothing planned.
-        </T>
-      ) : null}
-      {items.map((t, i) => (
-        <View
-          key={t.id}
-          style={[
-            {
-              flexDirection: "row",
-              alignItems: "center",
-              minHeight: 44,
-              gap: space.sm,
-            },
-            i > 0 && { borderTopWidth: 1, borderColor: p.outlineVariant },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel={t.title}
-            accessibilityState={{ checked: t.done }}
-            style={{
-              flex: 1,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: space.sm,
-              minHeight: 44,
-            }}
-            onPress={() =>
-              setTasks((ts) =>
-                ts.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)),
-              )
-            }
-          >
-            <Icon
-              name={t.done ? "check-circle" : "radio-button-unchecked"}
-              size={22}
-              color={t.done ? p.primary : p.outline}
-            />
-            <T
-              p={p}
-              v="bodyLg"
-              color={t.done ? p.onSurfaceVariant : p.onSurface}
-              style={{
-                flexShrink: 1,
-                textDecorationLine: t.done ? "line-through" : "none",
-              }}
-            >
-              {t.title}
-            </T>
-          </Pressable>
-          {t.done ? (
-            <T p={p} v="labelSm" color={p.onSurfaceVariant}>
-              Done
-            </T>
-          ) : (
-            <Pressable
-              accessibilityLabel={`Delete ${t.title}`}
-              onPress={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}
-              style={{ padding: space.sm }}
-            >
-              <Icon name="delete-outline" size={20} color="#DC2626" />
-            </Pressable>
-          )}
-        </View>
-      ))}
-    </Card>
-  );
 }
 
 function GoalsTab({ p, edit }: { p: Palette; edit: (g: Goal) => void }) {
@@ -776,10 +493,10 @@ function GoalsTab({ p, edit }: { p: Palette; edit: (g: Goal) => void }) {
               <T p={p} v="titleLg" style={{ flex: 1 }}>
                 {g.title}
               </T>
-              <RoundButton p={p} icon="edit" label={`Edit ${g.title}`} onPress={() => edit(g)} />
+              <RoundButton p={p} icon="chevron-right" label={`View ${g.title}`} onPress={() => edit(g)} />
             </View>
             <T p={p} v="labelMd" color={g.priority === "High" ? p.primary : p.onSurfaceVariant}>
-              {g.priority ?? "Medium"} priority · {dueLabel(g, dayKey())}
+              {g.area?g.area+" · ":""}{g.priority ?? "Medium"} priority · {dueLabel(g, dayKey())}
             </T>
             <T p={p} v="bodyMd">{g.current} of {g.target} · {Math.round(pct * 100)}%</T>
             <View
@@ -807,7 +524,7 @@ function GoalsTab({ p, edit }: { p: Palette; edit: (g: Goal) => void }) {
                   accessibilityState={{ checked: false }}
                   onPress={() =>
                     setTasks((ts) =>
-                      ts.map((x) => (x.id === t.id ? { ...x, done: true } : x)),
+                      toggleTask(ts,t.id),
                     )
                   }
                   style={{
@@ -891,13 +608,17 @@ function GoalSheet({p, goal, onClose}: {p: Palette; goal?: Goal; onClose: () => 
   const [priority, setPriority] = useState(goal?.priority ?? "Medium");
   const [habitId, setHabitId] = useState(goal?.habitId);
   const [step, setStep] = useState("");
+  const [area,setArea]=useState(goal?.area);
+  const [why,setWhy]=useState(goal?.why??"");
+  const [milestones,setMilestones]=useState(goal?.milestones??[]);
+  const [milestone,setMilestone]=useState("");
   const [confirm, setConfirm] = useState(false);
   const valid = title.trim() && Number.isSafeInteger(+target) && +target > 0 &&
     current !== "" && Number.isSafeInteger(+current) && +current >= 0;
   const save = () => {
     if (!valid) return;
     const g: Goal = { ...goal, id: goal?.id ?? uid(), title: title.trim(), target: +target,
-      current: +current, due: due || undefined, priority, habitId };
+      current: +current, due: due || undefined, priority, habitId, area, why, milestones:milestone.trim()?[...milestones,{title:milestone.trim(),done:false}]:milestones };
     setGoals(gs => goal ? gs.map(x => x.id === g.id ? g : x) : [...gs,g]);
     if (step.trim()) {
       const task = { id: uid(), title: step.trim(), done: false, date: dayKey(), goalId: g.id };
@@ -918,6 +639,7 @@ function GoalSheet({p, goal, onClose}: {p: Palette; goal?: Goal; onClose: () => 
         />
       </View>
       <View style={{gap:6}}>
+        <Label p={p}>Life area</Label><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{areas.map(x=><Chip key={x} p={p} label={x} on={area===x} onPress={()=>setArea(area===x?undefined:x)}/>)}</View>
         <Label p={p}>Priority</Label>
         <View style={{flexDirection:"row",flexWrap:"wrap",gap:6}}>
           {priorities.map(x => <Chip key={x} p={p} label={x} on={priority===x} onPress={() => setPriority(x)}/>)}
@@ -937,6 +659,9 @@ function GoalSheet({p, goal, onClose}: {p: Palette; goal?: Goal; onClose: () => 
           <Field p={p} value={target} onChangeText={x => setTarget(x.replace(/[^0-9]/g, ""))}/>
         </View>
       </View>
+      <Label p={p}>Milestones</Label>{milestones.map((m,i)=><View key={i} style={{flexDirection:'row',alignItems:'center',gap:8}}><T p={p} v="bodyMd" style={{flex:1}}>{m.title}</T><RoundButton p={p} icon="close" label={'Remove '+m.title} onPress={()=>setMilestones(ms=>ms.filter((_,j)=>i!==j))}/></View>)}
+      <View style={{flexDirection:'row',alignItems:'center',gap:8}}><View style={{flex:1}}><Field p={p} value={milestone} onChangeText={setMilestone} placeholder="Add a milestone"/></View><RoundButton p={p} icon="add" label="Add milestone" onPress={()=>{if(milestone.trim()){setMilestones(ms=>[...ms,{title:milestone.trim(),done:false}]);setMilestone("")}}}/></View>
+      <Label p={p}>Why this matters</Label><Field p={p} multiline value={why} onChangeText={setWhy} placeholder="Your personal reason"/>
       <T p={p} v="bodyMd" color={p.onSurfaceVariant}>Use 1 for a one-time goal or 100 to track a percentage.</T>
       <View style={{gap:6}}>
         <Label p={p}>Add a task for today (optional)</Label>
@@ -1016,4 +741,38 @@ export function Empty({
       </T>
     </Card>
   );
+}
+
+function HabitDetail({p,habit:h,onClose,onEdit}:{p:Palette;habit:Habit;onClose:()=>void;onEdit:()=>void}){
+ const {days,today,setToday,setHabits,todayKey}=useStore();
+ const now=keyToDate(todayKey);const count=now.getDate();const dates=Array.from({length:count},(_,i)=>new Date(now.getFullYear(),now.getMonth(),i+1));
+ const logged=dates.filter(d=>days[dayKey(d)]?.done.includes(h.id));
+ const eligible=dates.filter(d=>h.days.includes(d.getDay())&&!days[dayKey(d)]?.skipped?.includes(h.id));
+ const skipped=!!today.skipped?.includes(h.id);
+ const [amount,setAmount]=useState(String(today.amounts?.[h.id]??(today.done.includes(h.id)?h.target??1:0)));
+ const [healthStatus,setHealthStatus]=useState("");
+ const [checking,setChecking]=useState(false);
+ return <Sheet p={p} visible onClose={onClose} title="Habit insights">
+ <ScrollView contentContainerStyle={{gap:14}}>
+ <Card p={p} tone="primary" style={{gap:8}}><Icon name="spa" size={34} color={p.primary}/><T p={p} v="headlineLg">{h.name}</T><Label p={p}>{daysLabel(h.days)} · {h.time||'Flexible'}</Label>
+ <T p={p} v="headlineLg" color={p.primary}>{eligible.length?Math.round(logged.filter(d=>eligible.some(e=>dayKey(e)===dayKey(d))).length/eligible.length*100):0}%</T><Label p={p}>Consistency this month · {logged.length} check-ins</Label></Card>
+ <T p={p} v="headlineMd">{now.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</T>
+ <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{dates.map(d=><View key={dayKey(d)} style={{width:'12%',height:36,borderRadius:8,backgroundColor:days[dayKey(d)]?.done.includes(h.id)?p.primary:p.surfaceLow,alignItems:'center',justifyContent:'center'}}><T p={p} v="labelMd" color={days[dayKey(d)]?.done.includes(h.id)?p.onPrimary:p.onSurface}>{d.getDate()}</T></View>)}</View>
+ {h.unit&&<Card p={p} style={{gap:8}}><Label p={p}>Today's quantity · target {h.target??1} {h.unit}</Label><Field p={p} value={amount} onChangeText={v=>setAmount(v.replace(/[^0-9.]/g,""))}/><Btn p={p} label="Save quantity" disabled={!amount||!Number.isFinite(+amount)||+amount<0||h.paused||skipped||!h.days.includes(now.getDay())} onPress={()=>setToday(d=>logHabit(d,h,+amount))}/>{h.unit.toLowerCase()==='steps'&&Platform.OS!=='web'&&<><Btn p={p} kind="secondary" label={checking?'Checking steps…':'Check device steps'} disabled={checking} onPress={async()=>{setChecking(true);try{const d=new Date();d.setHours(0,0,0,0);const v=await readActivity(true,d,new Date());setHealthStatus(v.steps==null?'No step reading available.':v.steps.toLocaleString()+' steps on device today. Log your own quantity if you wish.');}catch{setHealthStatus('Health access is unavailable.')}finally{setChecking(false)}}}/><Label p={p}>{healthStatus||'Device readings remain private; no imported numeric health data is saved to your account.'}</Label></>}</Card>}
+ <T p={p} v="headlineMd">Recent log</T>{logged.slice(-5).reverse().map(d=><T key={dayKey(d)} p={p} v="bodyMd">✓ {dayKey(d)}</T>)}{!logged.length&&<Label p={p}>Your check-ins will appear here.</Label>}
+ <Btn p={p} kind="secondary" label={h.paused?'Resume habit':'Pause habit'} onPress={()=>setHabits(hs=>hs.map(x=>x.id===h.id?{...x,paused:!x.paused}:x))}/>
+ <Btn p={p} kind="secondary" label={skipped?'Include today':'Skip today'} disabled={!h.days.includes(now.getDay())||today.done.includes(h.id)} onPress={()=>setToday(d=>({...d,skipped:skipped?(d.skipped??[]).filter(id=>id!==h.id):[...(d.skipped??[]),h.id]}))}/>
+ </ScrollView><Btn p={p} label="Edit habit" onPress={onEdit}/>
+ </Sheet>
+}
+function GoalDetail({p,goal:g,onClose,onEdit}:{p:Palette;goal:Goal;onClose:()=>void;onEdit:()=>void}){
+ const {setGoals,tasks,habits,todayKey}=useStore();
+ const habit=habits.find(h=>h.id===g.habitId);
+ return <Sheet p={p} visible onClose={onClose} title="Goal detail"><ScrollView contentContainerStyle={{gap:14}}>
+ <Card p={p} tone="primary" style={{gap:8}}><T p={p} v="headlineLg" color={p.primary}>{Math.min(100,Math.round(g.current/Math.max(g.target,1)*100))}%</T><Label p={p}>{g.area||'Personal'} · {dueLabel(g,todayKey)} · {g.priority??'Medium'} priority</Label><T p={p} v="headlineLg">{g.title}</T></Card>
+ <T p={p} v="headlineMd">Milestones</T><Label p={p}>{g.milestones?.filter(m=>m.done).length??0} of {g.milestones?.length??0}</Label>
+ {g.milestones?.map((m,i)=><Pressable key={i} accessibilityRole="checkbox" accessibilityState={{checked:m.done}} style={{flexDirection:'row',alignItems:'center',minHeight:44,gap:10}} onPress={()=>setGoals(gs=>gs.map(x=>x.id===g.id?{...x,milestones:x.milestones?.map((v,j)=>i===j?{...v,done:!v.done}:v)}:x))}><Icon name={m.done?'check-circle':'radio-button-unchecked'} color={p.primary}/><T p={p} v="bodyMd" style={{flex:1}}>{m.title}</T></Pressable>)}
+ <T p={p} v="headlineMd">Supporting routine</T><Card p={p} style={{gap:8}}>{habit&&<T p={p} v="titleMd">{habit.name} · Habit</T>}{tasks.filter(t=>t.goalId===g.id).map(t=><T key={t.id} p={p} v="bodyMd">{t.done?'✓ ':'○ '}{t.title} · {t.date||'Someday'}</T>)}{!habit&&!tasks.some(t=>t.goalId===g.id)&&<Label p={p}>Link a habit or task to take the next step.</Label>}</Card>
+ <T p={p} v="headlineMd">Why this matters</T><T p={p} v="bodyMd">{g.why||'Add your personal reason in Edit goal.'}</T>
+ </ScrollView><Btn p={p} label="Edit goal" onPress={onEdit}/></Sheet>
 }

@@ -1,7 +1,7 @@
 import { ActivityCard } from "../components/ActivityCard";
-import React from "react";
+import React,{useState,useEffect} from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { Card, Icon, Label, Pill, T, Field, Btn } from "../components/ui";
+import { Card, Icon, Label, Pill, T, Field, Btn, Sheet } from "../components/ui";
 import { WATER_GOAL, keyToDate } from "../data";
 import { useStore } from "../store";
 import { Palette, mood, radius, space } from "../theme";
@@ -21,15 +21,17 @@ export function HealthScreen({
   onWrite,
   onOpenEntry,
   onInsights,
-  onHistory,
+  onHistory,onWrapUp,
 }: {
   p: Palette;
   onWrite: () => void;
   onOpenEntry: (id: string) => void;
   onInsights: () => void;
-  onHistory: () => void;
+  onHistory: () => void; onWrapUp?:()=>void;
 }) {
   const { today, setToday, days, journal, todayKey } = useStore();
+  const [breathing,setBreathing]=useState(false),[elapsed,setElapsed]=useState(0);
+  useEffect(()=>{if(!breathing)return;const start=Date.now();const timer=setInterval(()=>{const n=Math.floor((Date.now()-start)/1000);setElapsed(Math.min(n,180));if(n>=180)clearInterval(timer)},250);return()=>clearInterval(timer)},[breathing]);
   const pct = Math.min(1, today.water / WATER_GOAL);
   const keys = Object.keys(days).sort().reverse();
   const moods = keys.filter((k) => days[k].mood != null).slice(0, 4);
@@ -64,8 +66,8 @@ export function HealthScreen({
         }}
       >
         <View style={{ flex: 1, gap: space.xs }}>
-          <T p={p} v="headlineLg">
-            A moment for you
+          <Label p={p}>MIND & BODY</Label><T p={p} v="headlineLg">
+            Well-being
           </T>
           <T p={p} v="bodyMd" color={p.onSurfaceVariant}>
             Make space for your mind and body.
@@ -110,7 +112,10 @@ export function HealthScreen({
           All feelings are welcome here.
         </T>
       </Card>
+      <Card p={p} tone="primary" style={{gap:10}}><Label p={p}>GUIDED RESET · 3 MIN</Label><T p={p} v="headlineMd">A quiet breathing break</T><T p={p} v="bodyMd">Follow a gentle four-count rhythm, only as comfortable.</T><Btn p={p} label="Start breathing" onPress={()=>{setElapsed(0);setBreathing(true)}}/></Card>
+      <Sheet p={p} visible={breathing} onClose={()=>setBreathing(false)} title="Guided reset"><View style={{alignItems:'center',padding:24,gap:18}}><View style={{width:150,height:150,borderRadius:75,backgroundColor:p.primaryContainer,alignItems:'center',justifyContent:'center'}}><T p={p} v="headlineMd" color={p.primary}>{elapsed>=180?'Complete':['Breathe in','Pause','Breathe out','Pause'][Math.floor(elapsed%16/4)]}</T><T p={p} v="headlineLg">{elapsed>=180?'✓':4-elapsed%4}</T></View><Label p={p}>{Math.floor((180-elapsed)/60)}:{String((180-elapsed)%60).padStart(2,'0')} remaining</Label></View><Btn p={p} label={elapsed>=180?'Done':'End session'} onPress={()=>setBreathing(false)}/></Sheet>
       <ActivityCard p={p}/>
+      <Card p={p} style={{gap:8}}><T p={p} v="titleLg">Journal & gratitude</T><Btn p={p} kind="secondary" label="Write a note" onPress={onWrite}/>{onWrapUp&&<Btn p={p} kind="secondary" label="Evening Reset" onPress={onWrapUp}/>}</Card>
       <Card p={p} style={{ gap: space.sm }}>
         <View
           style={{

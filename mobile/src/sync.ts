@@ -19,7 +19,7 @@ export type Meta = Record<string, { u: number; x?: boolean }>;
 export type CloudDoc = { c: Coll; id: string; u: number; x?: boolean; d?: unknown };
 
 // Only these settings follow you between devices. `onboarded` and `plus` stay per device.
-const SYNCED_SETTINGS = ['name', 'priorities', 'morning', 'evening', 'habitReminders', 'calendar'] as const;
+const SYNCED_SETTINGS = ['name', 'priorities', 'areaTargets', 'morning', 'evening', 'habitReminders', 'calendar'] as const;
 
 export const mk = (c: Coll, id: string) => `${c}/${id}`;
 export const docId = (c: Coll, id: string) => `${c}__${id}`;

@@ -50,15 +50,21 @@ export function plan(
     };
     if (r.morningOn && !day?.bigThing.trim())
       add('morning', weekend ? r.weekendMorning : settings.morning, 'What would make today feel worthwhile?');
-    if (r.eveningOn && !(day?.mood != null && day.gratitude.trim()))
+    if (r.eveningOn && !day?.resetDone && !(day?.mood != null && day.gratitude.trim()))
       add('evening', weekend ? r.weekendEvening : settings.evening, 'Take a minute to reflect on your day.');
     if (r.hydration && (day?.water ?? 0) < WATER_GOAL) add('water', r.waterTime, 'Time for a water break?');
     if (r.weekly && dow === 0) add('week', r.weeklyTime, 'Take a look back at your week.');
     if (r.tasks && tasks.some((t) => !t.done && t.date === key))
       add('tasks', r.taskTime, 'You have plans for today. Take a look.');
+    if (r.tasks) for(const t of tasks){
+      if(t.done||t.date!==key||!t.time||t.reminderMinutes==null)continue;
+      const time=parseTime(t.time);if(!time)continue;
+      const n=time.h*60+time.m-t.reminderMinutes;
+      if(n>=0&&n<1440)add('tasks',`${Math.floor(n/60)%12||12}:${String(n%60).padStart(2,'0')} ${n<720?'AM':'PM'}`,'A planned task is coming up.',t.id);
+    }
     if (settings.habitReminders)
       for (const h of habits) {
-        if (h.time && h.days.includes(dow) && !day?.done.includes(h.id))
+        if (!h.paused && !day?.skipped?.includes(h.id) && h.time && h.days.includes(dow) && !day?.done.includes(h.id))
           add('habit', h.time, 'Ready for a small step?', h.id);
       }
   }
